@@ -87,7 +87,9 @@ describe('site build', () => {
 
   it('frames the page as a work sample and states the findings from the run files', () => {
     const seeded = json('runs/seeded/report.json');
-    expect(html).toContain('A work sample for a migration tech lead role.');
+    expect(html).toContain('<p class="sample">A work sample. Moving a feature');
+    // the pages do not say which role they were made for
+    for (const page of [deck, html]) expect(page.replace(/role="/g, '')).not.toMatch(/tech lead role|migration tech lead:|Role fit|of the role|For a migration/);
     expect(html).toContain('3 things this run found past the happy path');
     expect(html).toContain(`Only the per-employee weekly totals (${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weeks)`);
     const metas = ['002', '004'].map((id) => json(`runs/${id}/meta.json`).guardAudit);

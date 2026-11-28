@@ -240,7 +240,7 @@ runMain(async () => {
 </div></section>`;
   }
 
-  // --- What the demo evidences for a migration tech lead role. Every figure is computed here.
+  // --- What the demo evidences, requirement by requirement. Every figure is computed here.
   const lastRuns = [primary, ...later].map((f) => of(f).at(-1)!);
   const metas = [primary, ...later].map((f) => metaOf(of(f))).filter(Boolean);
   const totalCompared = lastRuns.reduce((n, r) => n + r.report.summary.recordsCompared, 0);
@@ -345,7 +345,7 @@ runMain(async () => {
     <div>
       <h1>Like for like</h1>
       <p class="lede">An AI agent migrated ${lastRuns.length} legacy features. A harness checked ${num(totalCompared)} records against the original. Every difference stopped for a human decision.</p>
-      <p class="sample">A work sample for a migration tech lead role. Moving a feature with an agent is the easy half; this page is about the other half: what the harness has to prove, where the agent must stop for a person, and how tenant isolation is tested.</p>
+      <p class="sample">A work sample. Moving a feature with an agent is the easy half; this page is about the other half: what the harness has to prove, where the agent must stop for a person, and how tenant isolation is tested.</p>
       <p class="src-line">Legacy source: a simulated <b>OutSystems</b> application, moved to multi-tenant PostgreSQL.</p>
       <ul class="labels"><li>Synthetic data</li><li>Real run output</li><li>Tenant token is a local stand-in for Cognito</li></ul>
     </div>
@@ -362,7 +362,7 @@ runMain(async () => {
 </header>
 
 <nav class="stepper" aria-label="Steps"><div class="band-in">
-  <a href="#story">The story</a><a href="#system">System</a>${findings.length ? '<a href="#findings">Findings</a>' : ''}<a href="#fit">Role fit</a><a href="#watch">Watch</a>${nights.length ? '<a href="#night">The hard night</a>' : ''}<a href="#legacy">1 Original</a><a href="#agent">2 Agent</a><a href="#run-1">3 Run ${esc(first.id)}</a><a href="#decision">4 Decision</a><a href="#run-2">5 Run ${esc(last.id)}</a>${later.map((name, i) => `<a href="#${i === 0 ? 'second' : `feature-${esc(name)}`}">${6 + i} ${esc(name)}</a>`).join('')}<a href="#seeded">Seeded fault</a>
+  <a href="#story">The story</a><a href="#system">System</a>${findings.length ? '<a href="#findings">Findings</a>' : ''}<a href="#fit">Fit</a><a href="#watch">Watch</a>${nights.length ? '<a href="#night">The hard night</a>' : ''}<a href="#legacy">1 Original</a><a href="#agent">2 Agent</a><a href="#run-1">3 Run ${esc(first.id)}</a><a href="#decision">4 Decision</a><a href="#run-2">5 Run ${esc(last.id)}</a>${later.map((name, i) => `<a href="#${i === 0 ? 'second' : `feature-${esc(name)}`}">${6 + i} ${esc(name)}</a>`).join('')}<a href="#seeded">Seeded fault</a>
 </div></nav>
 
 <main>
@@ -388,7 +388,7 @@ ${findings.length ? `<section class="band" id="findings"><div class="band-in">
 </div></section>` : ''}
 
 <section class="band alt" id="fit"><div class="band-in">
-  <h2>For a migration tech lead: what this demo shows, and what it does not</h2>
+  <h2>What this demo shows, and what it does not</h2>
   <p class="lede-s">In thirty seconds: a legacy feature was rebuilt by an agent that could not read the original logic, a harness compared ${num(totalCompared)} records with the original, and each difference went to a human whose decision became a rule for the next feature. ${shownCount} of the ${fit.length} role requirements below are shown on this page; the rest are marked honestly.</p>
   <ul class="fit">${fit.map((f) => `<li><span class="fit-need">${esc(f.need)}</span><span class="fit-ev">${f.evidence}</span><span class="fit-st">${FIT_PILL[f.status]}</span></li>`).join('')}</ul>
   <p class="cap"><b>Who did what.</b> The owner set the brief and the design (<code>docs/DESIGN_AND_PLAN.md</code>) and directed the work. Claude Code sessions wrote the code: a builder session for the platform, harness and guard, and fresh migration sessions for each feature. Decisions on differences were proposed by the builder session and reviewed and approved by the owner, Arthur Gao.</p>
@@ -546,7 +546,7 @@ ${later.map(laterFeature).join('\n')}
   const slides: string[] = [];
   slides.push(slide('', `<div><h1>Like for like</h1>
     <p style="font-size:clamp(19px,2.2vw,26px)">An AI agent migrated ${lastRuns.length} legacy features. A harness checked ${num(totalCompared)} records against the original. Every difference stopped for a human decision.</p>
-    <p>A work sample for a migration tech lead role, in ${'{N}'} slides and about ${'{S}'} seconds.</p>
+    <p>A work sample, in ${'{N}'} slides and about ${'{S}'} seconds.</p>
     <ul class="labels"><li>Synthetic data</li><li>Real run output</li><li>Token is a local stand-in for Cognito</li></ul></div>`));
   slides.push(slide('', `<div><span class="tag">The job</span><h2>Move a legacy app without changing a single payslip</h2></div>
     <ul class="pts"><li><b>${num(sample.counts.shifts)} shifts</b> for ${num(sample.counts.tenants)} tenants in New Zealand, Australia and Fiji, in tables modelled on OutSystems.</li>
@@ -583,12 +583,12 @@ ${later.map(laterFeature).join('\n')}
     <ul class="figs">${fig(num(toolCalls), 'agent tool calls audited')}${fig(leaks, 'leaks of the original logic', true)}</ul></div>
     <ul class="pts">${gates.map((g) => `<li>${g}</li>`).join('')}</ul>`, true));
   const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
-  slides.push(slide('', `<div><span class="tag">For a migration tech lead role</span><h2>What this shows, and what it does not</h2>
+  slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>
     <p>Decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao. The code was written by Claude Code under those rules.</p>
     <div class="cta">${([
       ['btn solid', 'details.html', 'See the full evidence', `One page with all ${runs.length} run reports, every decision with its reason, and the audit of the agent's session.`],
-      ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement of the role, with where this demo shows it, or a plain statement that it does not.'],
+      ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement, with where this demo shows it, or a plain statement that it does not.'],
       ['btn', REPO_URL, 'Repository', 'The code on GitHub: the harness, the guard, the feature code the agent wrote, and the run files.'],
     ] as const).map(([cls, href, label, tip], k) => `<a class="${cls}" style="--k:${k}" href="${href}" data-tip="${esc(tip)}">${label}</a>`).join('')}</div></div>
     <ul class="need">${need('shown', '✓')}${need('partly', '◐')}${need('cv', '○')}</ul>`, true));
