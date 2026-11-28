@@ -19,7 +19,8 @@
     "legacy:sample": "tsx scripts/legacy-sample.ts",
     "agent:migrate": "scripts/start-migration-session.sh",
     "meta": "tsx scripts/write-meta.ts",
-    "demo": "npm run db:reset && npm run seed && npm run migrate -- clock-events && npm run harness -- timesheet --no-record && npm run harness -- clock-events --no-record"
+    "demo": "npm run db:reset && npm run seed && npm run migrate -- clock-events && npm run harness -- timesheet --no-record && npm run harness -- clock-events --no-record",
+    "harness:seeded-leak": "tsx harness/seeded-leak.ts"
   },
   "dependencies": {
     "jose": "^6.2.18",

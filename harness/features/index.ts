@@ -6,6 +6,7 @@ import type { ResultKey } from '../lib/new-rows.ts';
 import type { CompareRow, ShiftInputs } from '../lib/types.ts';
 import * as clockEvents from './clock-events.ts';
 import * as timesheet from './timesheet.ts';
+import * as weekendRates from './weekend-rates.ts';
 
 export type Feature = {
   legacyFn: string;
@@ -21,17 +22,17 @@ const BASE_COUNTS: CountEntity[] = [
   { entity: 'employee', legacy: 'OSUSR_A1B_EMPLOYEE', legacyTenant: 'TENANTID', app: 'app.employee', appTenant: 'tenant_id' },
 ];
 
+const SHIFT_COUNTS: CountEntity[] = [...BASE_COUNTS, { entity: 'shift', legacy: 'OSUSR_A1B_SHIFT', legacyTenant: 'TENANTID', app: 'app.shift', appTenant: 'tenant_id' }];
+
 const FEATURES: Record<string, Feature> = {
-  timesheet: {
-    ...timesheet,
-    counts: [...BASE_COUNTS, { entity: 'shift', legacy: 'OSUSR_A1B_SHIFT', legacyTenant: 'TENANTID', app: 'app.shift', appTenant: 'tenant_id' }],
-    dependsOn: [],
-  },
+  timesheet: { ...timesheet, counts: SHIFT_COUNTS, dependsOn: [] },
   'clock-events': {
     ...clockEvents,
     counts: [...BASE_COUNTS, { entity: 'clock_event', legacy: 'OSUSR_A1B_CLOCKEVENT', legacyTenant: 'TENANTID', app: 'app.clock_event', appTenant: 'tenant_id' }],
     dependsOn: ['timesheet'],
   },
+  // No table of its own: it pays the shifts the timesheet migration moved.
+  'weekend-rates': { ...weekendRates, counts: SHIFT_COUNTS, dependsOn: ['timesheet'] },
 };
 
 export async function tenantNames(admin: pg.ClientBase): Promise<string[]> {
