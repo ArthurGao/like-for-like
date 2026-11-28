@@ -5,7 +5,7 @@ import type pg from 'pg';
 import { DateTime } from 'luxon';
 import type { VerifiedClaims } from '../../platform/auth.ts';
 import type { CalculateFn, ClockShiftRow } from '../../harness/contracts.ts';
-import { computePay } from '../timesheet/calc.ts';
+import { computePay } from '../shared/pay.ts';
 
 export type ClockEventType = 'in' | 'out';
 
