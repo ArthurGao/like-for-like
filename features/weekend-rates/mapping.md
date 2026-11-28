@@ -59,6 +59,10 @@ Payable: as timesheet (`deleted_at IS NULL AND status IN ('approved', 'paid')`).
 
 ## Open questions
 
-- Whether legacy splits a shift that crosses midnight into or out of a weekend day (see the
-  first assumption). Not checkable before the harness: the session may not query `legacy` ad hoc.
-- Whether legacy rounds the weekend rate to the cent before multiplying (see "One rounding").
+None left open. Both questions raised at the Map step were settled by run 005, where all 914
+shifts matched legacy (`fn_weekend_pay`) to the cent with no triage:
+
+- Legacy does not split a shift at midnight; the work date picks the one rate. *Caveat:* the
+  harness cannot tell whether the seed holds a shift crossing into or out of a weekend; if it
+  holds none, this is consistent with legacy but not proven by it.
+- Legacy does not round the weekend rate before multiplying (one rounding of the gross).
