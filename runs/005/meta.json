@@ -1,7 +1,7 @@
 {
   "run": "005",
   "feature": "weekend-rates",
-  "gitCommit": "7482b5811ba9ab9ce5187bf653412ac347002b66",
+  "gitCommit": "637ee2f7f09e3f739460672a6321627c364f2e34",
   "session": {
     "id": "3bad3bbd-062f-4d43-9c3c-52211b2f55de",
     "startedAt": "2026-11-28T19:59:16.908Z",
@@ -14,7 +14,7 @@
     "005"
   ],
   "knowledgeEntriesAtStart": 9,
-  "knowledgeEntriesAtEnd": 9,
+  "knowledgeEntriesAtEnd": 11,
   "guardAudit": {
     "transcripts": 3,
     "toolCalls": 158,

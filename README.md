@@ -51,6 +51,8 @@ What happened in this repository:
   including the 8 shifts that run from Saturday night into Sunday. It passed first time with no
   human stop. The method told it to stop on such a question and it did not: that gate is an
   instruction, not something the guard enforces, and the page says so.
+  The two questions were decided afterwards (`runs/005/decisions.md`) and became knowledge
+  entries 10 and 11.
 - Session time for the three: 23, 11 and 8 minutes. Three data points, not a trend; the features
   differ in size and the third reuses the first one's shifts.
 - `runs/seeded/` holds a run of the harness against a deliberately wrong calculation, labelled as

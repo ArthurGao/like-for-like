@@ -78,8 +78,8 @@ describe('site build', () => {
   it('tells the story in order and marks every human stop', () => {
     const steps = [...html.matchAll(/<li class="who-(human|agent|harness)">/g)].map((m) => m[1]);
     // brief, then per feature: agent, a harness step per run, and a human step after each run that needed decisions
-    // the third feature passed on its first run: an agent step and a harness step, no human step
-    expect(steps).toEqual(['human', 'agent', 'harness', 'human', 'harness', 'agent', 'harness', 'human', 'harness', 'agent', 'harness']);
+    // the third feature passed on its first run; its two open questions were decided afterwards
+    expect(steps).toEqual(['human', 'agent', 'harness', 'human', 'harness', 'agent', 'harness', 'human', 'harness', 'agent', 'harness', 'human']);
     expect(html).toContain(`${steps.filter((x) => x === 'human').length} of ${steps.length}`);
     const r3 = runs.find((r) => r.id === '003')!.report;
     expect(html).toContain(`Run 003: ${r3.summary.recordsCompared} records compared, ${new Set(r3.mismatches.map((m: { legacyShiftId: number }) => m.legacyShiftId)).size} differ. ${r3.summary.failed} of 5 checks fail, so the agent stops.`);
@@ -248,6 +248,8 @@ describe('deck (index.html)', () => {
     expect(r5.feature).toBe('weekend-rates');
     expect(deck).toContain(`<span class="tag">Feature 3 · weekend-rates · run 005</span><h2>Right first time, with no human stop</h2>`);
     expect(deck).toContain(`It started from ${r5.knowledgeEntriesAtStart} knowledge entries.`);
+    expect(deck).toContain('Afterwards a person decided the 2 questions it had left open.');
+    expect(html).toContain('A day-based rate applies to the whole shift');
     expect(html).toContain('id="feature-weekend-rates"');
     expect(html).toContain('None needed: the first run passed every check.');
     expect(html).toContain('The agent carried on where the method told it to stop');

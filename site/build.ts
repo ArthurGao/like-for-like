@@ -561,6 +561,7 @@ ${later.map(laterFeature).join('\n')}
     return `<section class="slide ${cls}" data-dur="${ms}"><div class="slide-in${split ? ' split' : ''}">${inner}</div></section>`;
   };
   const fig = (v: unknown, label: string, hot = false) => `<li><b${hot ? ' class="hot"' : ''}>${esc(v)}</b><span>${label}</span></li>`;
+  const decided = (rs: Run[]) => rs.reduce((n, r) => n + (r.decisions?.match(/^\| D\d+ /gm) ?? []).length, 0);
   const slides: string[] = [];
   slides.push(slide('', `<div><h1>Like for like</h1>
     <p style="font-size:clamp(19px,2.2vw,26px)">An AI agent migrated ${lastRuns.length} legacy features. A harness checked ${num(totalCompared)} records against the original. Every difference stopped for a human decision.</p>
@@ -589,7 +590,7 @@ ${later.map(laterFeature).join('\n')}
     const k = distinctRecords(a.report.mismatches);
     slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(a.id)}</span><h2>${k ? `The harness caught ${k} records, and the agent stopped` : metaOf(fr)?.session?.humanStops === 0 ? 'Right first time, with no human stop' : 'No differences'}</h2>
       <ul class="figs">${fig(num(a.report.summary.recordsCompared), 'records compared')}${fig(k, 'differ from the original', true)}${fig(`${a.report.summary.passed}/${a.report.summary.checks}`, 'checks pass')}</ul>
-      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. ${k ? 'The brief said nothing about what caused these.' : 'Where the brief was unclear it wrote its assumptions down, and the harness confirmed them.'}</p></div>${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])))}`, true));
+      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. ${k ? 'The brief said nothing about what caused these.' : `Where the brief was unclear it wrote its assumptions down, and the harness confirmed them.${decided(fr) ? ` Afterwards a person decided the ${decided(fr)} questions it had left open.` : ''}`}</p></div>${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])))}`, true));
     const groups = triageEntries.filter((t) => a.report.mismatches.some((m: any) => t.match.legacyShiftIds.includes(m.legacyShiftId)));
     if (groups.length) slides.push(slide('human', `<div><span class="tag">Human in the loop</span><h2>Every difference gets a decision, with a reason</h2><p>The agent may not treat a mismatch as acceptable, and it cannot edit the decision file.</p></div>
       <ul class="pts">${groups.map((g) => `<li><b>${g.match.legacyShiftIds.length} record${g.match.legacyShiftIds.length === 1 ? '' : 's'}: <code>${esc(g.decision)}</code></b><br>${esc(g.reason)}</li>`).join('')}</ul>`, true));
