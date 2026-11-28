@@ -98,27 +98,33 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
 .slide.wide .arch-steps button{padding:4px 8px;font-size:14px}
 .slide.wide .arch-steps li:not(:has([aria-current=true])){display:none}
 .slide.wide .arch-sv svg{max-height:calc(100vh - 385px)}
-.bar{display:none}
+nav.bar{display:none}
 /* With JavaScript: one slide per screen and a control bar. Without: the slides read top to bottom. */
 .js body{overflow:hidden}
 .js .deck{height:calc(100% - var(--bar) - env(safe-area-inset-bottom,0px));position:relative}
 .js .slide{position:absolute;inset:0;overflow-y:auto;border-bottom:0;opacity:0;visibility:hidden;transition:opacity .35s}
 .js .slide.on{opacity:1;visibility:visible}
-.js .bar{display:flex;align-items:center;gap:10px;height:calc(var(--bar) + env(safe-area-inset-bottom,0px));padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(5vw,16px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--bg);position:relative}
-.bar button{font:600 15px/1 "Instrument Sans",system-ui,sans-serif;min-width:44px;min-height:40px;border:1.5px solid var(--bg);border-radius:99px;background:none;color:inherit;cursor:pointer;padding:0 12px}
-.bar button:focus-visible,.btn:focus-visible,.dots button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.bar .count{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.js nav.bar{display:flex;align-items:center;gap:10px;height:calc(var(--bar) + env(safe-area-inset-bottom,0px));padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(5vw,16px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--bg);position:relative}
+nav.bar button{font:600 15px/1 "Instrument Sans",system-ui,sans-serif;min-width:44px;min-height:40px;border:1.5px solid var(--bg);border-radius:99px;background:none;color:inherit;cursor:pointer;padding:0 12px}
+nav.bar button:focus-visible,.btn:focus-visible,.dots button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+nav.bar .count{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
 .dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
-.dots button{min-width:0;min-height:0;width:12px;height:12px;padding:0;border-radius:50%;border:1.5px solid var(--bg)}
+nav.bar .dots button{min-width:0;min-height:0;width:12px;height:12px;padding:0;border-radius:50%;border:1.5px solid var(--bg)}
 .dots button.h{border-color:var(--red)}
 .dots button[aria-current=true]{background:var(--bg)}
 .dots button.h[aria-current=true]{background:var(--red)}
-.bar a{font-size:14px;font-weight:600;white-space:nowrap}
+nav.bar a{font-size:14px;font-weight:600;white-space:nowrap}
+.keys{font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.keys kbd{font:600 13px/1 "Instrument Sans",system-ui,sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:3px 6px}
+/* Until the reader turns a page themselves, the arrows flash to say they can. */
+nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:flash 1.4s ease-in-out infinite}
+@keyframes flash{50%{background:var(--red);border-color:var(--red);color:var(--on-red)}}
+@media(max-width:900px),(hover:none){.keys{display:none}}
 .prog{position:absolute;left:0;top:0;height:4px;background:var(--red);width:0}
 .prog.run{animation:prog var(--dur,8s) linear forwards}
 @keyframes prog{to{width:100%}}
-@media(max-width:600px){.dots{display:none}.bar .count{flex:1;text-align:center}body{font-size:16px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.figs b{font-size:38px}.figs span{font-size:13px}.sq i{width:min(var(--c,9px),7px);height:min(var(--c,9px),7px)}.sq{gap:1.5px}}
-@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i{animation:none}}
+@media(max-width:600px){.dots{display:none}nav.bar .count{flex:1;text-align:center}body{font-size:16px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.figs b{font-size:38px}.figs span{font-size:13px}.sq i{width:min(var(--c,9px),7px);height:min(var(--c,9px),7px)}.sq{gap:1.5px}}
+@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i{animation:none}nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:none;border-color:var(--red)}}
 </style>
 </head>
 <body>
@@ -189,11 +195,12 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
     <div class="cta"><a class="btn solid" href="details.html">See the full evidence</a><a class="btn" href="details.html#fit">Requirement by requirement</a><a class="btn" href="https://github.com/ArthurGao/like-for-like">Repository</a></div></div>
     <ul class="need"><li><span>✓</span><span>Own the validation harness that proves each rebuilt application matches the original</span></li><li><span>✓</span><span>Multi-tenant design, row-level security and tenant isolation</span></li><li><span>✓</span><span>Agentic development, and a clear view of where agents need human judgement</span></li><li><span>✓</span><span>Improve the agentic method so each application goes faster and cleaner than the last</span></li><li><span>✓</span><span>Low-code platforms; hospitality, workforce, time and attendance</span></li><li><span>✓</span><span>TypeScript and PostgreSQL</span></li><li><span>◐</span><span>Authentication with AWS Cognito</span></li><li><span>◐</span><span>Migrating a legacy system, including moving customer data</span></li><li><span>○</span><span>Next.js, NestJS, AWS CDK, CodeArtifact, CI/CD through environments</span></li><li><span>○</span><span>Leading a team and working with client stakeholders</span></li></ul></div></section>
 </main>
-<nav class="bar" aria-label="Slides">
+<nav class="bar hint" aria-label="Slides">
   <div class="prog" id="prog"></div>
   <button type="button" id="prev" aria-label="Previous slide">←</button>
   <button type="button" id="play" aria-pressed="true">Pause</button>
   <button type="button" id="next" aria-label="Next slide">→</button>
+  <span class="keys"><kbd>←</kbd><kbd>→</kbd> keys turn the page</span>
   <div class="dots" id="dots"></div>
   <span class="count" id="count"></span>
   <a href="details.html">Full evidence</a>
@@ -223,6 +230,8 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
   const prog = document.getElementById('prog');
   const play = document.getElementById('play');
   const count = document.getElementById('count');
+  const bar = document.querySelector('nav.bar');
+  const turn = (k) => { bar.classList.remove('hint'); playing = false; show(k); };
   let i = 0;
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let timer = 0;
@@ -258,15 +267,15 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
     history.replaceState(null, '', `#s${i + 1}`);
     schedule();
   }
-  document.getElementById('prev').addEventListener('click', () => { playing = false; show(i - 1); });
-  document.getElementById('next').addEventListener('click', () => { playing = false; show(i + 1); });
+  document.getElementById('prev').addEventListener('click', () => turn(i - 1));
+  document.getElementById('next').addEventListener('click', () => turn(i + 1));
   play.addEventListener('click', () => {
     if (i === slides.length - 1) { playing = true; show(0); return; }
     playing = !playing; schedule();
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') { playing = false; show(i + 1); }
-    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { playing = false; show(i - 1); }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') turn(i + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(i - 1);
     else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); play.click(); }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else schedule(); });

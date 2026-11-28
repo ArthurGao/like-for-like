@@ -194,6 +194,17 @@ describe('deck (index.html)', () => {
     }
   });
 
+  it('tells the reader the arrow keys turn the page, and flashes the arrow buttons until they are used', () => {
+    expect(deck).toContain('<span class="keys"><kbd>←</kbd><kbd>→</kbd> keys turn the page</span>');
+    expect(deck).toContain('<nav class="bar hint"');
+    expect(deck).toMatch(/nav\.bar\.hint #prev,nav\.bar\.hint #next,nav\.bar\.hint kbd\{animation:flash /);
+    // the diagram has rects with class "bar": the control bar's rules and script must not reach them
+    expect(deck).not.toMatch(/[^v]\.bar[{ ]/);
+    expect(deck).toContain("document.querySelector('nav.bar')");
+    expect(deck).toContain('nav.bar .dots button{min-width:0;min-height:0;width:12px;height:12px');
+    expect(deck).toContain("bar.classList.remove('hint')");
+  });
+
   it('is self-contained and small', () => {
     expect(Buffer.byteLength(deck)).toBeLessThan(150 * 1024);
     expect(deck.match(/<script/g)).toHaveLength(1);
