@@ -9,7 +9,9 @@
     "runs/seeded",
     "audit",
     "vitest.private.config.ts",
-    ".git"
+    ".git",
+    "harness/seeded-leak.ts",
+    "runs/seeded-leak"
   ],
   "writePaths": [
     "harness",
@@ -52,7 +54,9 @@
     "routine_definition",
     "pg_dump",
     "pg_restore",
-    "pg_catalog"
+    "pg_catalog",
+    "fn_weekend_pay",
+    "seeded-leak"
   ],
   "commandRegexes": [
     "\\bgit\\s+show\\b",

@@ -103,6 +103,8 @@ runMain(async () => {
   const last = ts.at(-1)!;
   const meta = metaOf(ts);
   const triageEntries = parseTriage(await text('harness/triage.yaml'));
+  const leakFault = await json('runs/seeded-leak/report.json');
+  const leakFailed: Check[] = leakFault.broken.filter((c: Check) => !c.ok);
   const seeded = checkIntegers('seeded', await json('runs/seeded/report.json'),
     ['summary.recordsCompared', 'summary.mismatches', 'weeklyTotals.groups', 'weeklyTotals.differing']);
   const brief = await text(`features/${primary}/brief.md`);
@@ -229,13 +231,14 @@ runMain(async () => {
     </div>
     <div>
       <h3>The human decisions on run ${esc(runFirst.id)}</h3>
-      <div class="scroll"><table><thead><tr><th>Group</th><th>Decision</th><th>Reason</th><th>Records</th></tr></thead><tbody>${
-        triageRows.map((t) => `<tr><td><code>${esc(t.id)}</code></td><td><code>${esc(t.decision)}</code></td><td>${esc(t.reason)}<br><i>${esc(t.decidedBy)}</i></td><td>${t.match.legacyShiftIds.length}</td></tr>`).join('')}</tbody></table></div>
+      ${triageRows.length ? `<div class="scroll"><table><thead><tr><th>Group</th><th>Decision</th><th>Reason</th><th>Records</th></tr></thead><tbody>${
+        triageRows.map((t) => `<tr><td><code>${esc(t.id)}</code></td><td><code>${esc(t.decision)}</code></td><td>${esc(t.reason)}<br><i>${esc(t.decidedBy)}</i></td><td>${t.match.legacyShiftIds.length}</td></tr>`).join('')}</tbody></table></div>` : '<p class="cap">None needed: the first run passed every check.</p>'}
       <h3>Final run ${esc(runLast.id)}</h3>${checksTable(cl.checks)}
     </div>
   </div>
-  <h3>Run ${esc(runFirst.id)}: every difference, with the decision it got</h3>
-  ${mismatchTable(c1.mismatches, tenantNames, { id: `f${index}-`, label: 'Record', newLabel: 'New', triage: decisionOf })}
+  ${c1.mismatches.length ? `<h3>Run ${esc(runFirst.id)}: every difference, with the decision it got</h3>
+  ${mismatchTable(c1.mismatches, tenantNames, { id: `f${index}-`, label: 'Record', newLabel: 'New', triage: decisionOf })}` : ''}
+  ${runLast.notes ? `<details><summary>Run notes for run ${esc(runLast.id)}, as the agent wrote them</summary><div class="doc-body">${md(runLast.notes, 2)}</div></details>` : ''}
   ${ownKnowledge.length ? `<h3>Lessons written after ${esc(name)}</h3>${cards(ownKnowledge)}` : ''}
 </div></section>`;
   }
@@ -245,7 +248,10 @@ runMain(async () => {
   const metas = [primary, ...later].map((f) => metaOf(of(f))).filter(Boolean);
   const totalCompared = lastRuns.reduce((n, r) => n + r.report.summary.recordsCompared, 0);
   const toolCalls = metas.reduce((n, m) => n + (m.guardAudit?.toolCalls ?? 0), 0);
-  const leaks = metas.reduce((n, m) => n + (m.guardAudit?.findings ?? []).length, 0);
+  const auditFindings = metas.flatMap((m) => (m.guardAudit?.findings ?? []) as { kind: string }[]);
+  const leaks = auditFindings.filter((f) => f.kind === 'leak').length;
+  // Calls the guard let through that a rule added after the session would have stopped.
+  const lateRule = auditFindings.filter((f) => f.kind === 'unblocked-attempt').length;
   const caught = later.reduce((n, f) => n + distinctRecords(of(f)[0]!.report.mismatches), 0);
   const isolationTests = runs.at(-1)!.report.isolation.length;
   const rlsTables = ((await text('platform/schema.sql')).match(/FORCE ROW LEVEL SECURITY/g) ?? []).length;
@@ -253,8 +259,9 @@ runMain(async () => {
   const laterMeta = later.length ? metaOf(of(later[0]!)) : null;
   const allDecisions = runs.reduce((k, r) => k + (r.decisions?.match(/^\| D\d+ /gm) ?? []).length, 0);
   const sessions = metas.map((m) => ({ minutes: m.session?.durationMinutes as number | undefined, start: m.knowledgeEntriesAtStart as number }));
-  const [s1, s2] = sessions;
-  const timed = s1?.minutes != null && s2?.minutes != null ? { m1: s1.minutes, m2: s2.minutes, k1: s1.start, k2: s2.start } : null;
+  const stopsOf = metas.map((m) => m.session?.humanStops as number | undefined);
+  const timed = sessions.length > 1 && sessions.every((x) => x.minutes != null) ? sessions.map((x, i) => ({ minutes: x.minutes!, start: x.start, stops: stopsOf[i] ?? 0 })) : null;
+  const list = (v: unknown[]) => (v.length > 1 ? `${v.slice(0, -1).join(', ')} and ${v.at(-1)}` : String(v[0]));
   type Fit = { need: string; status: 'shown' | 'partly' | 'cv'; evidence: string };
   const fit: Fit[] = [
     { need: 'Own the validation harness that proves each rebuilt application matches the original', status: 'shown',
@@ -268,7 +275,7 @@ runMain(async () => {
     { need: 'Agentic development, and a clear view of where agents need human judgement', status: 'shown',
       evidence: `Claude Code did the migrations inside a skill, rules it could not edit and a guard: ${num(toolCalls)} tool calls audited, ${leaks} leaks of the hidden legacy logic. It stops for a human on every difference; ${allDecisions + triageEntries.length} decisions are on record. <a href="#agent">See the method</a>.` },
     { need: 'Improve the agentic method so each application goes faster and cleaner than the last', status: 'shown',
-      evidence: `Decisions become knowledge entries the next migration reads first: ${meta?.knowledgeEntriesAtStart ?? 0} at the start, ${knowledge.length} now.${later.length ? ` The second feature started from ${of(later[0]!)[0]!.report.knowledgeEntriesAtStart} of them and says which it applied. <a href="#second">Compare the two</a>.` : ''}${timed ? ` The first session took ${timed.m1} minutes and the second ${timed.m2}; two data points, not a trend.` : laterMeta ? ' Two runs are too few to claim a speed-up.' : ''}` },
+      evidence: `Decisions become knowledge entries the next migration reads first: ${meta?.knowledgeEntriesAtStart ?? 0} at the start, ${knowledge.length} now.${later.length ? ` The second feature started from ${of(later[0]!)[0]!.report.knowledgeEntriesAtStart} of them and says which it applied. <a href="#second">Compare the two</a>.` : ''}${timed ? ` Session times so far: ${list(timed.map((x) => x.minutes))} minutes; ${timed.length} data points, not a trend.` : laterMeta ? ' Two runs are too few to claim a speed-up.' : ''}` },
     { need: 'Low-code platforms; hospitality, workforce, time and attendance', status: 'shown',
       evidence: `The legacy side follows OutSystems physical tables; the features are timesheets and time-clock events for ${num(sample.counts.tenants)} tenants in New Zealand, Australia and Fiji, including the nights the clocks change. <a href="#night">See the hard night</a>.` },
     { need: 'TypeScript and PostgreSQL', status: 'shown',
@@ -326,6 +333,7 @@ runMain(async () => {
   ]);
 
   // --- Findings that only show up past the happy path. Each appears only if the run files hold it.
+  const skipped = later.find((f) => metaOf(of(f))?.session?.humanStops === 0 && /open questions?, both affecting correctness/i.test(of(f).at(-1)!.notes ?? ''));
   const stopped = metas.reduce((n, m) => n + (m.guardAudit?.blockedCalls ?? []).length, 0);
   const twice = nights.find((n) => n.altEndMs !== null);
   const findings = [
@@ -335,9 +343,12 @@ runMain(async () => {
     twice && later.length > 0 && {
       href: '#night', title: 'A lesson from the first feature was wrong for the second',
       text: `The first migration left a rule for local times that occur twice. In the second feature the legacy system does the opposite. The agent followed the rule, the harness flagged the record, and the choice went to a person instead of being settled silently by either side.` },
+    skipped && {
+      href: `#feature-${skipped}`, title: 'The agent carried on where the method told it to stop',
+      text: `The method says: stop when an open question affects correctness. In ${esc(skipped)} the agent wrote two such questions down as assumptions and went on; the harness then confirmed both. The harness gate is enforced by the guard. This one is only an instruction, and an instruction is what an agent can skip.` },
     toolCalls > 0 && {
       href: '#agent', title: 'Guardrails are enforced and audited, not promised',
-      text: `The agent worked without the original logic: ${num(toolCalls)} tool calls audited afterwards, ${leaks} leaks. ${stopped} calls were stopped by the guard, false positives included and listed. What the agent may not touch is write-protected, not just written in a prompt.` },
+      text: `The agent worked without the original logic: ${num(toolCalls)} tool calls audited afterwards, ${leaks} leaks. ${stopped} calls were stopped by the guard, false positives included and listed.${lateRule ? ` ${lateRule} calls matched a guard rule that was added after the session (the name of a legacy function, written in the agent's own notes); they are listed, and they are not leaks.` : ''} What the agent may not touch is write-protected, not just written in a prompt.` },
   ].filter((f): f is { href: string; title: string; text: string } => typeof f === 'object');
 
   const content = `
@@ -509,6 +520,12 @@ ${later.map(laterFeature).join('\n')}
     <div>${mismatchTable(seeded.mismatches, tenantNames, { id: 'sf', label: 'Shift', newLabel: 'Wrong calc' })}</div>
     <div><h3>Assertions</h3>${checksTable(seeded.assertions)}<h3>Totals</h3>${totalsTable(seeded.totals)}</div>
   </div>
+  <h3>${esc(leakFault.label)}</h3>
+  <p>The same idea for tenancy: <b>${esc(leakFault.fault)}</b> The isolation tests were then run unchanged: ${leakFailed.length} of ${leakFault.broken.length} failed. Switched back on, all ${leakFault.broken.length} pass.</p>
+  <div class="two narrow-right">
+    <div><h3>The isolation tests with the table unprotected</h3>${checksTable(leakFault.broken)}</div>
+    <div><h3>Assertions</h3>${checksTable(leakFault.assertions)}</div>
+  </div>
 </div></section>
 </main>
 
@@ -570,19 +587,25 @@ ${later.map(laterFeature).join('\n')}
     const fr = of(f);
     const [a, z] = [fr[0]!, fr.at(-1)!];
     const k = distinctRecords(a.report.mismatches);
-    slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(a.id)}</span><h2>${k ? `The harness caught ${k} records, and the agent stopped` : 'No differences'}</h2>
+    slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(a.id)}</span><h2>${k ? `The harness caught ${k} records, and the agent stopped` : metaOf(fr)?.session?.humanStops === 0 ? 'Right first time, with no human stop' : 'No differences'}</h2>
       <ul class="figs">${fig(num(a.report.summary.recordsCompared), 'records compared')}${fig(k, 'differ from the original', true)}${fig(`${a.report.summary.passed}/${a.report.summary.checks}`, 'checks pass')}</ul>
-      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. The brief said nothing about what caused these.</p></div>${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])))}`, true));
+      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. ${k ? 'The brief said nothing about what caused these.' : 'Where the brief was unclear it wrote its assumptions down, and the harness confirmed them.'}</p></div>${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])))}`, true));
     const groups = triageEntries.filter((t) => a.report.mismatches.some((m: any) => t.match.legacyShiftIds.includes(m.legacyShiftId)));
     if (groups.length) slides.push(slide('human', `<div><span class="tag">Human in the loop</span><h2>Every difference gets a decision, with a reason</h2><p>The agent may not treat a mismatch as acceptable, and it cannot edit the decision file.</p></div>
       <ul class="pts">${groups.map((g) => `<li><b>${g.match.legacyShiftIds.length} record${g.match.legacyShiftIds.length === 1 ? '' : 's'}: <code>${esc(g.decision)}</code></b><br>${esc(g.reason)}</li>`).join('')}</ul>`, true));
     if (z !== a) slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(z.id)}</span><h2>After the decisions: ${z.report.summary.failed === 0 ? 'all five checks pass' : `${z.report.summary.failed} checks still fail`}</h2>
       <ul class="figs">${fig(num(z.report.summary.recordsCompared), 'records compared')}${fig(z.report.summary.unexplained, 'unexplained differences', true)}${fig(`${a.report.knowledgeEntriesAtStart} → ${metaOf(fr)?.knowledgeEntriesAtEnd ?? knowledge.length}`, 'knowledge entries')}</ul></div>${squares(f, marksOf(z))}`, true));
   }
-  if (timed) slides.push(slide('', `<div><span class="tag">Does the method improve?</span><h2>The second feature took ${timed.m2} minutes, the first ${timed.m1}</h2>
-    <ul class="figs">${fig(`${timed.m1} → ${timed.m2}`, 'minutes of agent session')}${fig(`${timed.k1} → ${timed.k2}`, 'knowledge entries at the start')}</ul></div>
-    <div><p>The second session read the rules the first one left behind before it wrote any code.</p><p>Two features are two data points, not a trend, and the second feature is the smaller one. Session time, differences found and human stops per application are the numbers I would track to know whether the method is getting better.</p></div>`, true));
+  if (timed) {
+    const col = (f: (x: NonNullable<typeof timed>[number]) => number) => timed.map(f).join(' → ');
+    slides.push(slide('', `<div><span class="tag">Does the method improve?</span><h2>${timed.length} features: ${list(timed.map((x) => x.minutes))} minutes of agent session</h2>
+    <ul class="figs trio">${fig(col((x) => x.minutes), 'minutes of agent session')}${fig(col((x) => x.start), 'knowledge entries at the start')}${fig(col((x) => x.stops), 'human stops')}</ul></div>
+    <div><p>Each session read the rules the earlier ones left behind before it wrote any code.</p><p>${timed.length} features are ${timed.length} data points, not a trend: they differ in size, and a later one can reuse an earlier one's data. Session time, differences found and human stops per application are the numbers I would track to know whether the method is getting better.</p></div>`, true));
+  }
   if (findings[0]) slides.push(slide('', `<div><span class="tag">A finding</span><h2>${findings[0].title}</h2></div><div><p>${findings[0].text}</p><p><a href="details.html#seeded">See the seeded fault</a></p></div>`, true));
+  slides.push(slide('', `<div><span class="tag">A second seeded fault</span><h2>One table without row-level security: ${leakFailed.length} of ${leakFault.broken.length} isolation tests fail</h2>
+    <p>${esc(leakFault.fault)} The tests were run unchanged. Switched back on, all ${leakFault.broken.length} pass.</p></div>
+    <ul class="pts">${leakFailed.slice(0, 4).map((c) => `<li><b>${esc(c.name)}</b>${c.detail ? `<br>${esc(c.detail)}` : ''}</li>`).join('')}</ul>`, true));
   slides.push(slide('', `<div><span class="tag">Guardrails</span><h2>Enforced and audited, not promised</h2>
     <ul class="figs">${fig(num(toolCalls), 'agent tool calls audited')}${fig(leaks, 'leaks of the original logic', true)}</ul></div>
     <ul class="pts">${gates.map((g) => `<li>${g}</li>`).join('')}</ul>`, true));

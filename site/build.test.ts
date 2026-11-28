@@ -25,6 +25,8 @@ beforeAll(async () => {
   deck = read('site/dist/index.html');
 });
 
+const FEATURES = ['timesheet', 'clock-events', 'weekend-rates'];
+
 describe('site build', () => {
   it('heads the first and last timesheet runs with their report figures', () => {
     const ts = ofFeature('timesheet');
@@ -58,9 +60,9 @@ describe('site build', () => {
   });
 
   it('maps role requirements to evidence computed from the run files, and marks what is not shown', () => {
-    const last = ['timesheet', 'clock-events'].map((f) => ofFeature(f).at(-1)!.report);
+    const last = FEATURES.map((f) => ofFeature(f).at(-1)!.report);
     const total = last.reduce((n, r) => n + r.summary.recordsCompared, 0).toLocaleString('en-NZ');
-    expect(html).toContain(`${total} records compared one by one across 2 features`);
+    expect(html).toContain(`${total} records compared one by one across 3 features`);
     expect(html).toContain(`${runs.at(-1)!.report.isolation.length} negative isolation tests in every run`);
     const decisionRows = (id: string) => {
       try { return (read(`runs/${id}/decisions.md`).match(/^\| D\d+ /gm) ?? []).length; } catch { return 0; }
@@ -76,7 +78,8 @@ describe('site build', () => {
   it('tells the story in order and marks every human stop', () => {
     const steps = [...html.matchAll(/<li class="who-(human|agent|harness)">/g)].map((m) => m[1]);
     // brief, then per feature: agent, a harness step per run, and a human step after each run that needed decisions
-    expect(steps).toEqual(['human', 'agent', 'harness', 'human', 'harness', 'agent', 'harness', 'human', 'harness']);
+    // the third feature passed on its first run: an agent step and a harness step, no human step
+    expect(steps).toEqual(['human', 'agent', 'harness', 'human', 'harness', 'agent', 'harness', 'human', 'harness', 'agent', 'harness']);
     expect(html).toContain(`${steps.filter((x) => x === 'human').length} of ${steps.length}`);
     const r3 = runs.find((r) => r.id === '003')!.report;
     expect(html).toContain(`Run 003: ${r3.summary.recordsCompared} records compared, ${new Set(r3.mismatches.map((m: { legacyShiftId: number }) => m.legacyShiftId)).size} differ. ${r3.summary.failed} of 5 checks fail, so the agent stops.`);
@@ -90,9 +93,9 @@ describe('site build', () => {
     expect(html).toContain('<p class="sample">A work sample. Moving a feature');
     // the pages do not say which role they were made for
     for (const page of [deck, html]) expect(page.replace(/role="/g, '')).not.toMatch(/tech lead role|migration tech lead:|Role fit|of the role|For a migration/);
-    expect(html).toContain('3 things this run found past the happy path');
+    expect(html).toContain('4 things this run found past the happy path');
     expect(html).toContain(`Only the per-employee weekly totals (${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weeks)`);
-    const metas = ['002', '004'].map((id) => json(`runs/${id}/meta.json`).guardAudit);
+    const metas = ['002', '004', '005'].map((id) => json(`runs/${id}/meta.json`).guardAudit);
     expect(html).toContain(`${metas.reduce((n, m) => n + m.blockedCalls.length, 0)} calls were stopped by the guard`);
   });
 
@@ -117,7 +120,7 @@ describe('site build', () => {
     const viz = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(html)![1]!).viz;
     const sizeOf = (feature: string) => viz.grids[feature].reduce((n: number, g: { ids: number[] }) => n + g.ids.length, 0);
     const seeded = json('runs/seeded/report.json');
-    expect(viz.runs.map((r: { key: string }) => r.key)).toEqual([...ofFeature('timesheet').map((r) => r.id), 'seeded', ...ofFeature('clock-events').map((r) => r.id)]);
+    expect(viz.runs.map((r: { key: string }) => r.key)).toEqual([...ofFeature('timesheet').map((r) => r.id), 'seeded', ...ofFeature('clock-events').map((r) => r.id), ...ofFeature('weekend-rates').map((r) => r.id)]);
     for (const r of viz.runs) {
       const report = r.key === 'seeded' ? seeded : runs.find((x) => x.id === r.key)!.report;
       expect(sizeOf(r.feature)).toBe(report.summary.recordsCompared);
@@ -151,8 +154,9 @@ describe('deck (index.html)', () => {
   const slides = () => [...deck.matchAll(/<section class="slide ([a-z]*)"/g)].map((m) => m[1]);
 
   it('runs the story in order with the human slides marked', () => {
-    // title, job, method, system, feature 1 run, human, feature 2 run, human, feature 2 final run, faster, finding, guardrails, my view, closing
-    expect(slides()).toEqual(['', '', '', 'wide', '', 'human', '', 'human', '', '', '', '', '', '']);
+    // title, job, method, system, feature 1 run, human, feature 2 run, human, feature 2 final run, feature 3 run,
+    // faster, finding, tenancy fault, guardrails, my view, closing
+    expect(slides()).toEqual(['', '', '', 'wide', '', 'human', '', 'human', '', '', '', '', '', '', '', '']);
     expect(deck.match(/<span class="tag">Human in the loop<\/span>/g)).toHaveLength(2);
     const seconds = [...deck.matchAll(/data-dur="(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0) / 1000;
     expect(deck).toContain(`in ${slides().length} slides and about ${Math.round(seconds / 10) * 10} seconds`);
@@ -167,6 +171,7 @@ describe('deck (index.html)', () => {
       [r('001').summary.recordsCompared, differing('001'), 0],
       [r('003').summary.recordsCompared, differing('003'), 0],
       [r('004').summary.recordsCompared, 0, differing('004')],
+      [r('005').summary.recordsCompared, differing('005'), 0],
     ]);
   });
 
@@ -189,7 +194,7 @@ describe('deck (index.html)', () => {
       expect(page).toContain('<g class="e blocked s2">');
       expect(page).toContain('class="fence-r"');
       expect(page.match(/data-step="\d"/g)).toHaveLength(7);
-      const total = ['timesheet', 'clock-events'].reduce((n, f) => n + ofFeature(f).at(-1)!.report.summary.recordsCompared, 0);
+      const total = FEATURES.reduce((n, f) => n + ofFeature(f).at(-1)!.report.summary.recordsCompared, 0);
       expect(page).toContain(`compares them record by record: ${total.toLocaleString('en-NZ')} records so far.`);
       expect(page).not.toContain('ARCH_CSS');
       expect(page).not.toContain('ARCH_JS');
@@ -225,14 +230,49 @@ describe('deck (index.html)', () => {
     expect(deck).toContain('@media(max-width:899px){.cta{margin-bottom:96px}}');
   });
 
-  it('compares the two migration sessions from their meta files and says it is two data points', () => {
-    const [m1, m2] = ['002', '004'].map((id) => json(`runs/${id}/meta.json`));
-    expect(m1.session.durationMinutes).toBeGreaterThan(m2.session.durationMinutes);
-    expect(deck).toContain(`<h2>The second feature took ${m2.session.durationMinutes} minutes, the first ${m1.session.durationMinutes}</h2>`);
-    expect(deck).toContain(`<b>${m1.session.durationMinutes} → ${m2.session.durationMinutes}</b><span>minutes of agent session</span>`);
-    expect(deck).toContain(`<b>${m1.knowledgeEntriesAtStart} → ${m2.knowledgeEntriesAtStart}</b><span>knowledge entries at the start</span>`);
-    expect(deck).toContain('Two features are two data points, not a trend, and the second feature is the smaller one.');
-    expect(html).toContain(`The first session took ${m1.session.durationMinutes} minutes and the second ${m2.session.durationMinutes}; two data points, not a trend.`);
+  it('compares every migration session from its meta file and says it is not a trend', () => {
+    const metas = ['002', '004', '005'].map((id) => json(`runs/${id}/meta.json`));
+    const col = (f: (m: any) => number) => metas.map(f).join(' → ');
+    const minutes = metas.map((m) => m.session.durationMinutes);
+    expect(minutes).toEqual([...minutes].sort((a, b) => b - a));
+    expect(deck).toContain(`<h2>3 features: ${minutes[0]}, ${minutes[1]} and ${minutes[2]} minutes of agent session</h2>`);
+    expect(deck).toContain(`<b>${col((m) => m.session.durationMinutes)}</b><span>minutes of agent session</span>`);
+    expect(deck).toContain(`<b>${col((m) => m.knowledgeEntriesAtStart)}</b><span>knowledge entries at the start</span>`);
+    expect(deck).toContain(`<b>${col((m) => m.session.humanStops)}</b><span>human stops</span>`);
+    expect(deck).toContain('3 features are 3 data points, not a trend:');
+    expect(html).toContain(`Session times so far: ${minutes[0]}, ${minutes[1]} and ${minutes[2]} minutes; 3 data points, not a trend.`);
+  });
+
+  it('shows the third feature passing first time without a human stop, and says the agent skipped a stop', () => {
+    const r5 = runs.find((r) => r.id === '005')!.report;
+    expect(r5.feature).toBe('weekend-rates');
+    expect(deck).toContain(`<span class="tag">Feature 3 · weekend-rates · run 005</span><h2>Right first time, with no human stop</h2>`);
+    expect(deck).toContain(`It started from ${r5.knowledgeEntriesAtStart} knowledge entries.`);
+    expect(html).toContain('id="feature-weekend-rates"');
+    expect(html).toContain('None needed: the first run passed every check.');
+    expect(html).toContain('The agent carried on where the method told it to stop');
+  });
+
+  it('counts only leaks as leaks, and reports calls that matched a rule added after the session', () => {
+    const metas = ['002', '004', '005'].map((id) => json(`runs/${id}/meta.json`));
+    const all = metas.flatMap((m) => m.guardAudit.findings ?? []);
+    const calls = metas.reduce((n, m) => n + m.guardAudit.toolCalls, 0);
+    expect(all.filter((f: any) => f.kind === 'leak')).toEqual([]);
+    expect(all.filter((f: any) => f.kind === 'unblocked-attempt')).toHaveLength(2);
+    for (const page of [deck, html]) expect(page).toContain(`${calls.toLocaleString('en-NZ')} calls, 0 leaks of the original logic`);
+    expect(html).toContain('2 calls matched a guard rule that was added after the session');
+  });
+
+  it('shows the seeded tenancy fault with the tests that caught it', () => {
+    const leak = json('runs/seeded-leak/report.json');
+    const failed = leak.broken.filter((c: any) => !c.ok);
+    expect(failed).toHaveLength(7);
+    expect(leak.summary.assertionsPassed).toBe(true);
+    expect(deck).toContain(`<h2>One table without row-level security: ${failed.length} of ${leak.broken.length} isolation tests fail</h2>`);
+    expect(deck).toContain('tenant A token sees zero rows of tenant B');
+    expect(deck).toContain('1012 foreign rows visible');
+    expect(html).toContain(`<h3>${leak.label}</h3>`);
+    for (const c of failed) expect(html).toContain(esc(c.name));
   });
 
   it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {

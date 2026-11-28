@@ -2,15 +2,15 @@
 
 [![ci](https://github.com/ArthurGao/like-for-like/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGao/like-for-like/actions/workflows/ci.yml)
 
-One feature, migrated by an agent and proven by a harness.
+Three features, each migrated by an agent and proven by a harness.
 
-**Page: <https://like-for-like.pages.dev>** (a 90-second self-running deck; the full evidence is at `/details`)
+**Page: <https://like-for-like.pages.dev>** (a self-running deck of about two and a half minutes; the full evidence is at `/details`)
 
 A small public demo of one idea: **an agent rebuilds and migrates a feature, a deterministic
 harness proves the result matches the original, and a human decides what each difference
 means.** The first feature is a timesheet (paid hours and gross pay per shift) that lives in
-low-code-style tables; the second, clock-events, pairs time-clock events into paid shifts. The
-target is a multi-tenant PostgreSQL model with row-level security.
+low-code-style tables; the second, clock-events, pairs time-clock events into paid shifts; the
+third, weekend-rates, pays the same shifts with a weekend loading. The target is a multi-tenant PostgreSQL model with row-level security.
 
 - **Simulated OutSystems source.** The legacy tables follow the physical tables an OutSystems
   application generates (`OSUSR_<module>_<entity>`, upper-case columns, `DateTime` stored as local
@@ -45,8 +45,20 @@ What happened in this repository:
   reads a repeated local time (clocks going back) as the later instant, against an entry from the
   first feature. Each group was triaged in `harness/triage.yaml`; the agent reproduced the first
   (`legacy-bug-keep`), the second was accepted pending the product owner, and `runs/004` passed.
+- **weekend-rates** (`runs/005`): a third fresh session started from all 9 entries. The brief did
+  not say what happens to a shift that crosses midnight into another day's rate. The agent wrote
+  its reading down as an assumption and went on; the harness found no difference in 914 records,
+  including the 8 shifts that run from Saturday night into Sunday. It passed first time with no
+  human stop. The method told it to stop on such a question and it did not: that gate is an
+  instruction, not something the guard enforces, and the page says so.
+- Session time for the three: 23, 11 and 8 minutes. Three data points, not a trend; the features
+  differ in size and the third reuses the first one's shifts.
 - `runs/seeded/` holds a run of the harness against a deliberately wrong calculation, labelled as
-  seeded, to show the harness catches an error.
+  seeded, to show the harness catches an error. Tenant totals still matched; only the weekly
+  totals and the record-by-record check caught it.
+- `runs/seeded-leak/` does the same for tenancy: row-level security is switched off on one table
+  and the isolation tests are run unchanged. 7 of 11 fail (a tenant sees another tenant's 1,012
+  rows); switched back on, all 11 pass.
 
 Decisions in this demo were proposed by the builder session (Claude) and reviewed and approved by
 the owner, Arthur Gao. Records written before that review keep their original wording.
@@ -61,9 +73,10 @@ npm run db:up
 npm run demo
 ```
 
-`npm run demo` resets the database, seeds the legacy data, runs both migrations and runs the
+`npm run demo` resets the database, seeds the legacy data, runs the three migrations and runs the
 harness for each feature (five checks each; exit code 0 means no unexplained difference).
-Other commands: `npm test`, `npm run typecheck`, `npm run harness:seeded`, `npm run site:build`.
+Other commands: `npm test`, `npm run typecheck`, `npm run harness:seeded`, `npm run harness:seeded-leak`,
+`npm run site:build`.
 
 ## How the agent was kept honest
 
@@ -96,4 +109,4 @@ The honesty claim rests on the transcript audit.
 ## Not in scope
 
 No hosted backend, no live database behind the page, no real Cognito, no NestJS or Next.js app,
-no infrastructure code, no custom agent loop (the agent is Claude Code), and two small features.
+no infrastructure code, no custom agent loop (the agent is Claude Code), and three small features.

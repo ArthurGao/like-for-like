@@ -57,6 +57,19 @@ describe('guard policy', () => {
     expect(paths('Edit').filter((p) => !policy.writePaths.includes(p))).toEqual([]);
   });
 
+  it('hides every seeded-fault file and report, and every legacy function, from the migration session', () => {
+    const root = new URL('..', import.meta.url);
+    const ls = (dir: string) => execFileSync('ls', [dir], { cwd: root, encoding: 'utf8' }).trim().split('\n');
+    const seeded = [...ls('harness').map((f) => `harness/${f}`), ...ls('runs').map((f) => `runs/${f}/report.json`)].filter((f) => /\/seeded/.test(f));
+    expect(seeded.length).toBeGreaterThanOrEqual(5);
+    expect(seeded.filter((f) => !matchGuard('Read', { file_path: f }, '/r'))).toEqual([]);
+    const fns = ls('legacy/logic').filter((f) => f.endsWith('.sql'))
+      .flatMap((f) => [...readFileSync(new URL(`legacy/logic/${f}`, root), 'utf8').matchAll(/CREATE FUNCTION legacy\.(\w+)/g)].map((m) => m[1]!));
+    expect(fns).toHaveLength(3);
+    expect(fns.filter((fn) => !matchGuard('Bash', { command: `npm run legacy:sample -- "select * from legacy.${fn}()"` }, '/r'))).toEqual([]);
+    expect(matchGuard('Bash', { command: 'npm run harness:seeded-leak' }, '/r')).toBeDefined();
+  });
+
   it('normalises file paths and only blocks writes under write-protected folders', () => {
     expect(matchGuard('Read', { file_path: 'legacy//logic/./timesheet.sql' }, '/r')).toBe('path legacy/logic');
     expect(matchGuard('Read', { file_path: '/r/features/../docs/x.md' }, '/r')).toBe('path docs');

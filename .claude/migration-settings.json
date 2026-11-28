@@ -22,7 +22,9 @@
       "Edit(./.claude/**)",
       "Bash(npm run harness:seeded *)",
       "Bash(npm run test:private *)",
-      "mcp__plugin_episodic-memory_episodic-memory__*"
+      "mcp__plugin_episodic-memory_episodic-memory__*",
+      "Read(./harness/seeded-leak.ts)",
+      "Read(./runs/seeded-leak/**)"
     ]
   },
   "hooks": {
