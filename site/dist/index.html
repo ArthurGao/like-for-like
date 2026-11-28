@@ -60,6 +60,15 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .btn{display:inline-block;font-weight:600;border:1.5px solid var(--ink);border-radius:99px;padding:10px 18px;text-decoration:none}
 .btn.solid{background:var(--ink);color:var(--bg)}
+/* The closing buttons flash in turn; each shows a popup under the row saying what the click leads to (also on hover and focus). */
+.cta{position:relative}
+.cta .btn::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 12px);width:min(360px,100%);padding:10px 14px;border-radius:6px;background:var(--red);color:var(--on-red);font-size:14px;font-weight:600;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
+.js .slide.on .cta .btn{animation:cta 9s infinite;animation-delay:calc(var(--k)*3s)}
+.js .slide.on .cta .btn::after{animation:tip 9s infinite;animation-delay:calc(var(--k)*3s)}
+@keyframes cta{0%,33%,100%{box-shadow:0 0 0 0 var(--red)}4%,12%,20%,28%{box-shadow:0 0 0 5px var(--red)}8%,16%,24%{box-shadow:0 0 0 0 var(--red)}}
+@keyframes tip{0%,33%,100%{opacity:0}3%,30%{opacity:1}}
+.js .slide.on .cta:hover .btn,.js .slide.on .cta:focus-within .btn,.js .slide.on .cta:hover .btn::after,.js .slide.on .cta:focus-within .btn::after{animation:none}
+.cta .btn:hover::after,.cta .btn:focus-visible::after{opacity:1}
 
 .arch{margin:0}
 .arch-sv svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
@@ -124,7 +133,7 @@ nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:flash 1.4s ease
 .prog.run{animation:prog var(--dur,8s) linear forwards}
 @keyframes prog{to{width:100%}}
 @media(max-width:600px){.dots{display:none}nav.bar .count{flex:1;text-align:center}body{font-size:16px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.figs b{font-size:38px}.figs span{font-size:13px}.sq i{width:min(var(--c,9px),7px);height:min(var(--c,9px),7px)}.sq{gap:1.5px}}
-@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i{animation:none}nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:none;border-color:var(--red)}}
+@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i,.js .slide.on .cta .btn,.js .slide.on .cta .btn::after{animation:none}nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:none;border-color:var(--red)}}
 </style>
 </head>
 <body>
@@ -192,7 +201,7 @@ nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:flash 1.4s ease
 <section class="slide " data-dur="8000"><div class="slide-in split"><div><span class="tag">For a migration tech lead role</span><h2>What this shows, and what it does not</h2>
     <p>6 requirements shown, 2 partly (stand-ins), 2 not in this demo.</p>
     <p>Decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao. The code was written by Claude Code under those rules.</p>
-    <div class="cta"><a class="btn solid" href="details.html">See the full evidence</a><a class="btn" href="details.html#fit">Requirement by requirement</a><a class="btn" href="https://github.com/ArthurGao/like-for-like">Repository</a></div></div>
+    <div class="cta"><a class="btn solid" style="--k:0" href="details.html" data-tip="One page with all 4 run reports, every decision with its reason, and the audit of the agent&#39;s session.">See the full evidence</a><a class="btn" style="--k:1" href="details.html#fit" data-tip="Each requirement of the role, with where this demo shows it, or a plain statement that it does not.">Requirement by requirement</a><a class="btn" style="--k:2" href="https://github.com/ArthurGao/like-for-like" data-tip="The code on GitHub: the harness, the guard, the feature code the agent wrote, and the run files.">Repository</a></div></div>
     <ul class="need"><li><span>✓</span><span>Own the validation harness that proves each rebuilt application matches the original</span></li><li><span>✓</span><span>Multi-tenant design, row-level security and tenant isolation</span></li><li><span>✓</span><span>Agentic development, and a clear view of where agents need human judgement</span></li><li><span>✓</span><span>Improve the agentic method so each application goes faster and cleaner than the last</span></li><li><span>✓</span><span>Low-code platforms; hospitality, workforce, time and attendance</span></li><li><span>✓</span><span>TypeScript and PostgreSQL</span></li><li><span>◐</span><span>Authentication with AWS Cognito</span></li><li><span>◐</span><span>Migrating a legacy system, including moving customer data</span></li><li><span>○</span><span>Next.js, NestJS, AWS CDK, CodeArtifact, CI/CD through environments</span></li><li><span>○</span><span>Leading a team and working with client stakeholders</span></li></ul></div></section>
 </main>
 <nav class="bar hint" aria-label="Slides">

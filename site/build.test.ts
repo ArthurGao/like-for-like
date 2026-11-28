@@ -205,6 +205,21 @@ describe('deck (index.html)', () => {
     expect(deck).toContain("bar.classList.remove('hint')");
   });
 
+  it('flashes the three closing buttons in turn, each with a popup saying what the click shows', () => {
+    const cta = /<div class="cta">([\s\S]*?)<\/div>/.exec(deck)![1]!;
+    const buttons = [...cta.matchAll(/<a class="btn[^"]*" style="--k:(\d)" href="([^"]+)" data-tip="([^"]+)">([^<]+)<\/a>/g)].map((m) => m.slice(1));
+    expect(buttons.map((b) => [b[0], b[1], b[3]])).toEqual([
+      ['0', 'details.html', 'See the full evidence'],
+      ['1', 'details.html#fit', 'Requirement by requirement'],
+      ['2', 'https://github.com/ArthurGao/like-for-like', 'Repository'],
+    ]);
+    expect(buttons[0]![2]).toContain(`all ${runs.length} run reports`);
+    expect(buttons[1]![2]).toContain('where this demo shows it');
+    expect(buttons[2]![2]).toContain('GitHub');
+    expect(deck).toContain('.cta .btn::after{content:attr(data-tip)');
+    expect(deck).toContain('animation-delay:calc(var(--k)*3s)');
+  });
+
   it('is self-contained and small', () => {
     expect(Buffer.byteLength(deck)).toBeLessThan(150 * 1024);
     expect(deck.match(/<script/g)).toHaveLength(1);

@@ -586,7 +586,11 @@ ${later.map(laterFeature).join('\n')}
   slides.push(slide('', `<div><span class="tag">For a migration tech lead role</span><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>
     <p>Decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao. The code was written by Claude Code under those rules.</p>
-    <div class="cta"><a class="btn solid" href="details.html">See the full evidence</a><a class="btn" href="details.html#fit">Requirement by requirement</a><a class="btn" href="${REPO_URL}">Repository</a></div></div>
+    <div class="cta">${([
+      ['btn solid', 'details.html', 'See the full evidence', `One page with all ${runs.length} run reports, every decision with its reason, and the audit of the agent's session.`],
+      ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement of the role, with where this demo shows it, or a plain statement that it does not.'],
+      ['btn', REPO_URL, 'Repository', 'The code on GitHub: the harness, the guard, the feature code the agent wrote, and the run files.'],
+    ] as const).map(([cls, href, label, tip], k) => `<a class="${cls}" style="--k:${k}" href="${href}" data-tip="${esc(tip)}">${label}</a>`).join('')}</div></div>
     <ul class="need">${need('shown', '✓')}${need('partly', '◐')}${need('cv', '○')}</ul>`, true));
   const totalSeconds = Math.round(durations.reduce((a, b) => a + b, 0) / 10_000) * 10;
   const deck = (await text('site/deck.html'))
