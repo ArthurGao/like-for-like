@@ -252,6 +252,9 @@ runMain(async () => {
   const idempotent = lastRuns.every((r) => r.report.idempotency.ok);
   const laterMeta = later.length ? metaOf(of(later[0]!)) : null;
   const allDecisions = runs.reduce((k, r) => k + (r.decisions?.match(/^\| D\d+ /gm) ?? []).length, 0);
+  const sessions = metas.map((m) => ({ minutes: m.session?.durationMinutes as number | undefined, start: m.knowledgeEntriesAtStart as number }));
+  const [s1, s2] = sessions;
+  const timed = s1?.minutes != null && s2?.minutes != null ? { m1: s1.minutes, m2: s2.minutes, k1: s1.start, k2: s2.start } : null;
   type Fit = { need: string; status: 'shown' | 'partly' | 'cv'; evidence: string };
   const fit: Fit[] = [
     { need: 'Own the validation harness that proves each rebuilt application matches the original', status: 'shown',
@@ -265,15 +268,13 @@ runMain(async () => {
     { need: 'Agentic development, and a clear view of where agents need human judgement', status: 'shown',
       evidence: `Claude Code did the migrations inside a skill, rules it could not edit and a guard: ${num(toolCalls)} tool calls audited, ${leaks} leaks of the hidden legacy logic. It stops for a human on every difference; ${allDecisions + triageEntries.length} decisions are on record. <a href="#agent">See the method</a>.` },
     { need: 'Improve the agentic method so each application goes faster and cleaner than the last', status: 'shown',
-      evidence: `Decisions become knowledge entries the next migration reads first: ${meta?.knowledgeEntriesAtStart ?? 0} at the start, ${knowledge.length} now.${later.length ? ` The second feature started from ${of(later[0]!)[0]!.report.knowledgeEntriesAtStart} of them and says which it applied. <a href="#second">Compare the two</a>.` : ''}${laterMeta ? ' Two runs are too few to claim a speed-up.' : ''}` },
+      evidence: `Decisions become knowledge entries the next migration reads first: ${meta?.knowledgeEntriesAtStart ?? 0} at the start, ${knowledge.length} now.${later.length ? ` The second feature started from ${of(later[0]!)[0]!.report.knowledgeEntriesAtStart} of them and says which it applied. <a href="#second">Compare the two</a>.` : ''}${timed ? ` The first session took ${timed.m1} minutes and the second ${timed.m2}; two data points, not a trend.` : laterMeta ? ' Two runs are too few to claim a speed-up.' : ''}` },
     { need: 'Low-code platforms; hospitality, workforce, time and attendance', status: 'shown',
       evidence: `The legacy side follows OutSystems physical tables; the features are timesheets and time-clock events for ${num(sample.counts.tenants)} tenants in New Zealand, Australia and Fiji, including the nights the clocks change. <a href="#night">See the hard night</a>.` },
     { need: 'TypeScript and PostgreSQL', status: 'shown',
       evidence: 'Strict TypeScript and plain SQL throughout; money and hours as decimals, never floats.' },
     { need: 'Next.js, NestJS, AWS CDK, CodeArtifact, CI/CD through environments', status: 'cv',
-      evidence: 'Deliberately out of scope here: no application server, infrastructure code or pipeline. See the CV.' },
-    { need: 'Leading a team and working with client stakeholders', status: 'cv',
-      evidence: 'A demo cannot show this. See the CV, and ask in the interview.' },
+      evidence: 'Deliberately out of scope here: no application server or infrastructure code. CI is one GitHub Actions workflow that runs the demo and the tests on every push, not a pipeline through environments. See the CV.' },
   ];
   const FIT_PILL = { shown: '<span class="pill pass">✓ Shown here</span>', partly: '<span class="pill part">◐ Partly, stand-in</span>', cv: '<span class="pill na">○ Not in this demo</span>' };
   const shownCount = fit.filter((f) => f.status === 'shown').length;
@@ -372,7 +373,7 @@ runMain(async () => {
   <ol class="story">${story.map((x) => `<li class="who-${x.who}"><a href="${x.href}"><span class="who">${WHO[x.who]}</span><span class="what">${x.text}</span></a></li>`).join('')}</ol>
   <div class="two">
     <div><h3>Human gates the agent cannot skip</h3><ul class="rules">${gates.map((g) => `<li>${g}</li>`).join('')}</ul></div>
-    <div><h3>Said plainly</h3><p class="cap">The stops are real: each migration session ended and waited at those points. The decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao; run reports and knowledge entries written before that review keep their original wording. In a client project these decisions belong to the product owner and the tech lead.</p></div>
+    <div><h3>Said plainly</h3><p class="cap">The stops are real: each migration session ended and waited at those points. The decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao; run reports and knowledge entries written before that review keep their original wording. In a client project these decisions belong to the product owner and the engineer doing the migration.</p></div>
   </div>
 </div></section>
 
@@ -389,7 +390,7 @@ ${findings.length ? `<section class="band" id="findings"><div class="band-in">
 
 <section class="band alt" id="fit"><div class="band-in">
   <h2>What this demo shows, and what it does not</h2>
-  <p class="lede-s">In thirty seconds: a legacy feature was rebuilt by an agent that could not read the original logic, a harness compared ${num(totalCompared)} records with the original, and each difference went to a human whose decision became a rule for the next feature. ${shownCount} of the ${fit.length} role requirements below are shown on this page; the rest are marked honestly.</p>
+  <p class="lede-s">In thirty seconds: a legacy feature was rebuilt by an agent that could not read the original logic, a harness compared ${num(totalCompared)} records with the original, and each difference went to a human whose decision became a rule for the next feature. ${shownCount} of the ${fit.length} requirements below are shown on this page; the rest are marked honestly.</p>
   <ul class="fit">${fit.map((f) => `<li><span class="fit-need">${esc(f.need)}</span><span class="fit-ev">${f.evidence}</span><span class="fit-st">${FIT_PILL[f.status]}</span></li>`).join('')}</ul>
   <p class="cap"><b>Who did what.</b> The owner set the brief and the design (<code>docs/DESIGN_AND_PLAN.md</code>) and directed the work. Claude Code sessions wrote the code: a builder session for the platform, harness and guard, and fresh migration sessions for each feature. Decisions on differences were proposed by the builder session and reviewed and approved by the owner, Arthur Gao.</p>
 </div></section>
@@ -578,14 +579,28 @@ ${later.map(laterFeature).join('\n')}
     if (z !== a) slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(z.id)}</span><h2>After the decisions: ${z.report.summary.failed === 0 ? 'all five checks pass' : `${z.report.summary.failed} checks still fail`}</h2>
       <ul class="figs">${fig(num(z.report.summary.recordsCompared), 'records compared')}${fig(z.report.summary.unexplained, 'unexplained differences', true)}${fig(`${a.report.knowledgeEntriesAtStart} → ${metaOf(fr)?.knowledgeEntriesAtEnd ?? knowledge.length}`, 'knowledge entries')}</ul></div>${squares(f, marksOf(z))}`, true));
   }
+  if (timed) slides.push(slide('', `<div><span class="tag">Does the method improve?</span><h2>The second feature took ${timed.m2} minutes, the first ${timed.m1}</h2>
+    <ul class="figs">${fig(`${timed.m1} → ${timed.m2}`, 'minutes of agent session')}${fig(`${timed.k1} → ${timed.k2}`, 'knowledge entries at the start')}</ul></div>
+    <div><p>The second session read the rules the first one left behind before it wrote any code.</p><p>Two features are two data points, not a trend, and the second feature is the smaller one. Session time, differences found and human stops per application are the numbers I would track to know whether the method is getting better.</p></div>`, true));
   if (findings[0]) slides.push(slide('', `<div><span class="tag">A finding</span><h2>${findings[0].title}</h2></div><div><p>${findings[0].text}</p><p><a href="details.html#seeded">See the seeded fault</a></p></div>`, true));
   slides.push(slide('', `<div><span class="tag">Guardrails</span><h2>Enforced and audited, not promised</h2>
     <ul class="figs">${fig(num(toolCalls), 'agent tool calls audited')}${fig(leaks, 'leaks of the original logic', true)}</ul></div>
     <ul class="pts">${gates.map((g) => `<li>${g}</li>`).join('')}</ul>`, true));
+  // The owner's own positions. Each is something this demo ran into, not a general principle.
+  const view = [
+    ['Agree what "the same" means first.', 'Which outputs, compared record by record, before any code is written. Totals alone hid a real fault here.'],
+    ['Migrate what other features depend on first.', 'Later features then start from data that is already checked and from rules already written down.'],
+    ['The agent never decides what a difference means.', 'It also never edits the checks, and it asks before touching tenancy, roles or rounding. These are enforced, not requested.'],
+    ['Move live customers one tenant at a time.', 'Run old and new side by side on the same input for a pay period; switch a tenant when its report is clean, and keep the way back.'],
+    ['Screens and APIs need their own check.', 'This harness covers data and calculations only. I would compare API responses and key screens the same way: old against new, every difference decided.'],
+  ];
+  slides.push(slide('', `<div><span class="tag">My view</span><h2>How I would run the real migration</h2><p>Arthur Gao. Five positions this demo led me to.</p></div>
+    <ol class="view">${view.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`, true, 12_000));
   const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
   slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>
-    <p>Decisions were proposed by a builder session (Claude) and reviewed and approved by the owner, Arthur Gao. The code was written by Claude Code under those rules.</p>
+    <dl class="who"><dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd>
+      <dt>Claude Code</dt><dd>Wrote the code inside those rules and proposed decisions, which were reviewed and approved by the owner, Arthur Gao.</dd></dl>
     <div class="cta">${([
       ['btn solid', 'details.html', 'See the full evidence', `One page with all ${runs.length} run reports, every decision with its reason, and the audit of the agent's session.`],
       ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement, with where this demo shows it, or a plain statement that it does not.'],

@@ -1,5 +1,7 @@
 # Like for like
 
+[![ci](https://github.com/ArthurGao/like-for-like/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGao/like-for-like/actions/workflows/ci.yml)
+
 One feature, migrated by an agent and proven by a harness.
 
 **Page: <https://like-for-like.pages.dev>** (a 90-second self-running deck; the full evidence is at `/details`)

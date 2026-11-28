@@ -69,7 +69,7 @@ describe('site build', () => {
     expect(html).toContain(`${decided} decisions are on record.`);
     expect(html).toContain('There is no real Cognito in this demo.');
     expect(html).toContain('The data is synthetic, not live customers.');
-    expect(html.match(/○ Not in this demo/g)).toHaveLength(2);
+    expect(html.match(/○ Not in this demo/g)).toHaveLength(1);
     expect(html).toContain('Claude Code sessions wrote the code');
   });
 
@@ -151,8 +151,8 @@ describe('deck (index.html)', () => {
   const slides = () => [...deck.matchAll(/<section class="slide ([a-z]*)"/g)].map((m) => m[1]);
 
   it('runs the story in order with the human slides marked', () => {
-    // title, job, method, system, feature 1 run, human, feature 2 run, human, feature 2 final run, finding, guardrails, role
-    expect(slides()).toEqual(['', '', '', 'wide', '', 'human', '', 'human', '', '', '', '']);
+    // title, job, method, system, feature 1 run, human, feature 2 run, human, feature 2 final run, faster, finding, guardrails, my view, closing
+    expect(slides()).toEqual(['', '', '', 'wide', '', 'human', '', 'human', '', '', '', '', '', '']);
     expect(deck.match(/<span class="tag">Human in the loop<\/span>/g)).toHaveLength(2);
     const seconds = [...deck.matchAll(/data-dur="(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0) / 1000;
     expect(deck).toContain(`in ${slides().length} slides and about ${Math.round(seconds / 10) * 10} seconds`);
@@ -223,6 +223,24 @@ describe('deck (index.html)', () => {
     // the popup stays inside the button row's width, and has room under it when the slide is stacked
     expect(deck).toContain('box-sizing:border-box;width:min(360px,100%)');
     expect(deck).toContain('@media(max-width:899px){.cta{margin-bottom:96px}}');
+  });
+
+  it('compares the two migration sessions from their meta files and says it is two data points', () => {
+    const [m1, m2] = ['002', '004'].map((id) => json(`runs/${id}/meta.json`));
+    expect(m1.session.durationMinutes).toBeGreaterThan(m2.session.durationMinutes);
+    expect(deck).toContain(`<h2>The second feature took ${m2.session.durationMinutes} minutes, the first ${m1.session.durationMinutes}</h2>`);
+    expect(deck).toContain(`<b>${m1.session.durationMinutes} → ${m2.session.durationMinutes}</b><span>minutes of agent session</span>`);
+    expect(deck).toContain(`<b>${m1.knowledgeEntriesAtStart} → ${m2.knowledgeEntriesAtStart}</b><span>knowledge entries at the start</span>`);
+    expect(deck).toContain('Two features are two data points, not a trend, and the second feature is the smaller one.');
+    expect(html).toContain(`The first session took ${m1.session.durationMinutes} minutes and the second ${m2.session.durationMinutes}; two data points, not a trend.`);
+  });
+
+  it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {
+    const view = /<span class="tag">My view<\/span><h2>How I would run the real migration<\/h2>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
+    expect(view.match(/<li>/g)).toHaveLength(5);
+    expect(deck).toContain('<dl class="who"><dt>Arthur Gao</dt>');
+    expect(deck).toContain('<dt>Claude Code</dt>');
+    for (const page of [deck, html]) expect(page).not.toMatch(/Leading a team|tech lead/i);
   });
 
   it('is self-contained and small', () => {
