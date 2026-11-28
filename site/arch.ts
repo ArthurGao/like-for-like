@@ -63,7 +63,7 @@ ${[
 </svg>`;
   return `<figure class="arch"><div class="scroll arch-sv">${svg}</div>
 <ol class="arch-steps">${captions.map((c, i) => `<li><button type="button" data-step="${i + 1}"><b>${i + 1}</b><span>${c}</span></button></li>`).join('')}</ol>
-<figcaption>Dark nodes with a red bar, and the red H, are where a person decides. The dashed fence is what the agent may touch. The three nodes marked PROOF are what the result rests on: the harness that validates, the report it writes, and the audit of the agent's session.</figcaption></figure>`;
+<figcaption>Dark nodes with a yellow bar, and the yellow H, are where a person decides. The dashed fence is what the agent may touch. The three nodes marked PROOF are what the result rests on: the harness that validates, the report it writes, and the audit of the agent's session.</figcaption></figure>`;
 }
 
 export const ARCH_CSS = `
@@ -75,30 +75,30 @@ export const ARCH_CSS = `
 .arch .box text{fill:var(--bg)}
 .arch .human .shape{fill:var(--ink)}
 .arch .human text{fill:var(--bg)}
-.arch .bar,.arch .badge{fill:var(--red)}
-.arch .badge-t{fill:var(--on-red);font:700 14px "Instrument Sans",system-ui,sans-serif}
+.arch .bar,.arch .badge{fill:var(--mark)}
+.arch .badge-t{fill:var(--on-mark);font:600 14px var(--sans)}
 .arch .proof .shape{stroke-width:3.5}
 .arch .proof-r{fill:currentColor}
-.arch text.proof-t{fill:var(--bg);font:700 11px "Instrument Sans",system-ui,sans-serif;letter-spacing:.08em}
+.arch text.proof-t{fill:var(--bg);font:500 11px var(--mono);letter-spacing:.06em}
 .arch .fence-r{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:7 6}
-.arch text{fill:currentColor;font:13px "Instrument Sans",system-ui,sans-serif}
+.arch text{fill:currentColor;font:13px var(--sans)}
 .arch .t1{font-weight:600;font-size:15px}
 .arch .lbl{font-size:12px}
 .arch .line{fill:none;stroke:currentColor;stroke-width:2}
 .arch .head{fill:currentColor}
-.arch .x{stroke:var(--red);stroke-width:3;fill:none}
+.arch .x{stroke:var(--hot);stroke-width:3;fill:none}
 .arch .blocked .line{stroke-dasharray:4 4}
 .arch .n,.arch .e{transition:opacity .3s}
 .arch[data-at] .n,.arch[data-at] .e{opacity:.18}
 ${[1, 2, 3, 4, 5, 6, 7].map((n) => `.arch[data-at="${n}"] .s${n}`).join(',')}{opacity:1}
-${[1, 2, 3, 4, 5, 6, 7].map((n) => `.arch[data-at="${n}"] .e.s${n}`).join(',')}{color:var(--red)}
+${[1, 2, 3, 4, 5, 6, 7].map((n) => `.arch[data-at="${n}"] .e.s${n}`).join(',')}{color:var(--hot)}
 ${[1, 2, 3, 4, 5, 6, 7].map((n) => `.arch[data-at="${n}"] .e.s${n} .line`).join(',')}{stroke-width:3.5}
 .arch-steps{list-style:none;padding:0;margin:12px 0 8px;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .arch-steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;font:inherit;font-size:15px;color:inherit;background:none;border:1.5px solid transparent;border-radius:4px;padding:8px 10px;cursor:pointer}
-.arch-steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;font-size:14px}
+.arch-steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:5px;border:1.5px solid currentColor;font:500 14px var(--mono)}
 .arch-steps button[aria-current=true]{border-color:currentColor}
-.arch-steps button[aria-current=true] b{background:var(--red);border-color:var(--red);color:var(--on-red)}
-.arch-steps button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.arch-steps button[aria-current=true] b{background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
+.arch-steps button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .arch figcaption{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.arch .n,.arch .e{transition:none}}
 `;

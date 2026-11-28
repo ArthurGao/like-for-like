@@ -380,7 +380,7 @@ runMain(async () => {
 <main>
 <section class="band" id="story"><div class="band-in">
   <h2>What happened, in ${story.length} steps</h2>
-  <p class="lede-s">A two-minute read. The <span class="hm">dark steps with the red bar are a human in the loop</span>: ${humanSteps} of ${story.length}. Each step links to its evidence further down.</p>
+  <p class="lede-s">A two-minute read. The <span class="hm">highlighted steps are a human in the loop</span>: ${humanSteps} of ${story.length}. Each step links to its evidence further down.</p>
   <ol class="story">${story.map((x) => `<li class="who-${x.who}"><a href="${x.href}"><span class="who">${WHO[x.who]}</span><span class="what">${x.text}</span></a></li>`).join('')}</ol>
   <div class="two">
     <div><h3>Human gates the agent cannot skip</h3><ul class="rules">${gates.map((g) => `<li>${g}</li>`).join('')}</ul></div>
@@ -546,68 +546,90 @@ ${later.map(laterFeature).join('\n')}
     .replace('<!--CONTENT-->', content)
     .replace('<!--DATA-->', JSON.stringify(data).replace(/</g, '\\u003c'));
   // --- The self-running deck (index.html). The long page above becomes details.html.
-  const squares = (feature: string, marks: Record<number, string>) => {
+  const money = (s: string) => Number(s).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gap = (t: { legacyGross: string; newGross: string }) => money(String(Math.abs(Math.round(Number(t.newGross) * 100) - Math.round(Number(t.legacyGross) * 100)) / 100));
+  const table = (caption: string, head: string[], rows: string[][], right: number[] = []) =>
+    `<div class="scroll"><table class="tbl"><caption>${caption}</caption><thead><tr>${head.map((h, c) => `<th${right.includes(c) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) =>
+      `<tr>${r.map((v, c) => `<td${right.includes(c) ? ' class="n"' : ''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const KEY = '<ul class="key"><li><i></i>same as the original</li><li><i class="bad"></i>differs</li><li><i class="keep"></i>differs, kept by a person\'s decision</li></ul>';
+  /** The sheet of compared records for one run: a cell per record, grouped by tenant with that tenant's gross pay totals. */
+  const squares = (feature: string, marks: Record<number, string>, run: Run) => {
     let i = 0;
     const n = grids[feature]!.reduce((k, g) => k + g.ids.length, 0);
-    return `<div class="gridbox" style="--c:${n > 500 ? 9 : 16}px;--step:${n > 500 ? 2 : 8}ms">${grids[feature]!.map((g) =>
-      `<div><p>${esc(g.tenant)} · ${g.ids.length}</p><div class="sq">${g.ids.map((id) =>
-        `<i style="--i:${i++}"${marks[id] === undefined ? '' : ` class="${marks[id] ? 'keep' : 'bad'}"`}></i>`).join('')}</div></div>`).join('')}</div>`;
+    const total = (tenant: string) => {
+      const t = (run.report.totals as any[]).find((x) => x.tenant === tenant);
+      if (!t) return '';
+      const state = t.ok ? '<span class="ok">totals match</span>' : `<span class="no">differs by ${gap(t)}${t.explained ? ', decided' : ''}</span>`;
+      return `<span>original ${money(t.legacyGross)}</span><span>rebuilt ${money(t.newGross)}</span>${state}`;
+    };
+    return `<div class="sheet"><div class="gridbox" style="--c:${n > 500 ? 9 : 16}px;--step:${n > 500 ? 2 : 8}ms">${grids[feature]!.map((g) =>
+      `<div><p><b>${esc(g.tenant)}</b><span>${g.ids.length} records</span>${total(g.tenant)}</p><div class="sq">${g.ids.map((id) =>
+        `<i style="--i:${i++}"${marks[id] === undefined ? '' : ` class="${marks[id] ? 'keep' : 'bad'}"`}></i>`).join('')}</div></div>`).join('')}</div>${KEY}</div>`;
   };
   const marksOf = (r: Run) => Object.fromEntries(r.report.mismatches.map((m: any) => [m.legacyShiftId, m.triage?.decision ?? '']));
   const SLIDE_MS = 8000;
   const durations: number[] = [];
-  const slide = (cls: string, inner: string, split = false, ms = SLIDE_MS) => {
+  const slide = (cls: string, inner: string, split: boolean | 'data' = false, ms = SLIDE_MS) => {
     durations.push(ms);
-    return `<section class="slide ${cls}" data-dur="${ms}"><div class="slide-in${split ? ' split' : ''}">${inner}</div></section>`;
+    return `<section class="slide ${cls}" data-dur="${ms}"><div class="slide-in${split ? ' split' : ''}${split === 'data' ? ' data' : ''}">${inner}</div></section>`;
   };
-  const fig = (v: unknown, label: string, hot = false) => `<li><b${hot ? ' class="hot"' : ''}>${esc(v)}</b><span>${label}</span></li>`;
+  // A count of differences is marked: rust when there are some, green when there are none.
+  const fig = (v: unknown, label: string, hot = false) => `<li><b${hot ? ` class="${Number(v) === 0 ? 'ok' : 'hot'}"` : ''}>${esc(v)}</b><span>${label}</span></li>`;
   const decided = (rs: Run[]) => rs.reduce((n, r) => n + (r.decisions?.match(/^\| D\d+ /gm) ?? []).length, 0);
+  const features = [primary, ...later];
+  const lastPrimary = of(primary).at(-1)!;
+  const shiftCols = Object.keys(sample.shifts[0] ?? {}).filter((c) => c !== 'n');
   const slides: string[] = [];
   slides.push(slide('', `<div><h1>Like for like</h1>
-    <p style="font-size:clamp(19px,2.2vw,26px)">An AI agent migrated ${lastRuns.length} legacy features. A harness checked ${num(totalCompared)} records against the original. Every difference stopped for a human decision.</p>
-    <p>A work sample, in ${'{N}'} slides and about ${'{S}'} seconds.</p>
-    <ul class="labels"><li>Synthetic data</li><li>Real run output</li><li>Token is a local stand-in for Cognito</li></ul></div>`));
-  slides.push(slide('', `<div><span class="tag">The job</span><h2>Move a legacy app without changing a single payslip</h2></div>
+    <p class="lede">An AI agent rebuilt ${lastRuns.length} features of a legacy app without being allowed to read the original code. A harness then compared ${num(totalCompared)} records with the original, one by one, and each difference waited for a person to decide.</p>
+    <p class="small">A work sample, in ${'{N}'} slides and about ${'{S}'} seconds. Synthetic data, real run output. The token is a local stand-in for Cognito.</p></div>
+    ${table(`Gross pay per tenant, ${esc(primary)} feature, run ${esc(lastPrimary.id)}: the original beside the rebuilt feature.`, ['Tenant', 'Original', 'Rebuilt', 'Difference'],
+      (lastPrimary.report.totals as any[]).map((t) => [esc(t.tenant), money(t.legacyGross), money(t.newGross), t.ok ? `<span class="ok">${gap(t)}</span>` : `<span class="no">${gap(t)}</span>`]), [1, 2, 3])}`, true));
+  slides.push(slide('', `<div><h2>Move a legacy app without changing a single payslip</h2>
     <ul class="pts"><li><b>${num(sample.counts.shifts)} shifts</b> for ${num(sample.counts.tenants)} tenants in New Zealand, Australia and Fiji, in tables modelled on OutSystems.</li>
     <li>Times are stored as <b>local wall-clock time with no zone</b>.</li>
-    <li>The original calculation is a <b>black box</b>: the agent is not allowed to read it.</li>
-    <li>The rebuilt feature must pay <b>exactly</b> what the old one paid, to the cent.</li></ul>`, true));
-  slides.push(slide('', `<div><span class="tag">The method</span><h2>An agent builds, a harness proves, a person decides</h2><p>The loop repeats for every feature. The step marked in red is the human in the loop.</p></div>
-    <ol class="loop"><li><div><b>Legacy</b><span>the original, kept as a black box</span></div></li>
+    <li>The agent is <b>not allowed to read</b> the original calculation.</li>
+    <li>The rebuilt feature must pay <b>exactly</b> what the old one paid, to the cent.</li></ul></div>
+    ${table('Rows from the legacy shift table, as the agent sees them.', shiftCols.map(esc), sample.shifts.slice(0, 5).map((r: any) => shiftCols.map((c) => (r[c] === null ? '<i>NULL</i>' : `<span class="id">${esc(r[c] instanceof Date ? r[c].toISOString().slice(0, 19).replace('T', ' ') : r[c])}</span>`))))}`, 'data'));
+  slides.push(slide('', `<div><h2>How one feature gets moved</h2><p>The same five steps repeat for every feature. The highlighted step is where the agent stops and a person decides.</p></div>
+    <ol class="loop"><li><div><b>Legacy</b><span>the original; its calculation stays closed to the agent</span></div></li>
     <li><div><b>Agent</b><span>a fresh Claude Code session rebuilds and migrates one feature</span></div></li>
     <li class="k"><div><b>Harness</b><span>five deterministic checks, no model calls</span></div></li>
     <li class="h"><div><b>Human decision</b><span>the agent stops; a person decides what each difference means</span></div></li>
     <li><div><b>Knowledge</b><span>each decision becomes a rule the next feature starts from</span></div></li></ol>`, true));
-  slides.push(slide('wide', `<div><span class="tag">The system</span><h2 style="max-width:none">Where the agent works, and where a person decides</h2>${arch}</div>`, false, ARCH_STEPS * ARCH_STEP_MS + 1000));
-  slides.push(slide('', `<div><span class="tag">Feature 1 · ${esc(primary)} · run ${esc(first.id)}</span><h2>${distinctRecords(r1.mismatches) === 0 ? 'The agent got it right first time' : `The harness found ${distinctRecords(r1.mismatches)} differing records`}</h2>
+  slides.push(slide('wide', `<div><h2 style="max-width:none">Where the agent works, and where a person decides</h2>${arch}</div>`, false, ARCH_STEPS * ARCH_STEP_MS + 1000));
+  slides.push(slide('', `<div><h2>${distinctRecords(r1.mismatches) === 0 ? 'The agent got it right first time' : `The harness found ${distinctRecords(r1.mismatches)} differing records`}</h2>
+    <p class="ctx">Feature 1 · ${esc(primary)} · run ${esc(first.id)}</p>
     <ul class="figs">${fig(num(r1.summary.recordsCompared), 'records compared')}${fig(distinctRecords(r1.mismatches), 'differ from the original', true)}${fig(`${r1.summary.passed}/${r1.summary.checks}`, 'checks pass')}</ul>
-    <p style="margin-top:14px">Nothing was staged. Each square is one record the harness compared.</p></div>${squares(primary, marksOf(first))}`, true));
-  if (decisionCount) slides.push(slide('human', `<div><span class="tag">Human in the loop</span><h2>${decisionCount} open questions from the agent, decided by a person</h2><p>The run passed, but the agent had questions it was not allowed to settle itself. Each answer became a rule.</p></div>
-    <ul class="pts">${tsKnowledge.filter((k) => /decision D\d/.test(k.meta.source ?? '')).map((k) => `<li>${esc(k.meta.title)}</li>`).join('')}</ul>`, true));
+    <p style="margin-top:14px">Nothing was staged. Each cell on the right is one record the harness compared.</p></div>${squares(primary, marksOf(first), first)}`, true));
+  if (decisionCount) slides.push(slide('human', `<div><h2>${decisionCount} open questions from the agent, decided by a person</h2><p class="ctx">A person decides here</p><p>The run passed, but the agent had questions it was not allowed to settle itself. Each answer became a rule.</p></div>
+    ${table('Decisions that became rules for the next feature.', ['Decision', 'Rule'], tsKnowledge.filter((k) => /decision D\d/.test(k.meta.source ?? '')).map((k) => [`<span class="id">${/D\d+/.exec(k.meta.source!)![0]}</span>`, esc(k.meta.title)]))}`, true));
   for (const f of later) {
     const fr = of(f);
     const [a, z] = [fr[0]!, fr.at(-1)!];
     const k = distinctRecords(a.report.mismatches);
-    slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(a.id)}</span><h2>${k ? `The harness caught ${k} records, and the agent stopped` : metaOf(fr)?.session?.humanStops === 0 ? 'Right first time, with no human stop' : 'No differences'}</h2>
+    const where = (r: Run) => `<p class="ctx">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(r.id)}</p>`;
+    const differing = k ? table('The first differing values the harness reported.', ['Shift', 'Employee', 'Field', 'Original', 'Rebuilt'],
+      (a.report.mismatches as any[]).slice(0, 4).map((m) => [`<span class="id">${m.legacyShiftId}</span>`, esc(m.employee), `<span class="id">${esc(m.field)}</span>`, esc(m.legacy), `<span class="no">${esc(m.new)}</span>`]), [3, 4]) : '';
+    slides.push(slide('', `<div><h2>${k ? `The harness caught ${k} records, and the agent stopped` : metaOf(fr)?.session?.humanStops === 0 ? 'Right first time, with no human stop' : 'No differences'}</h2>${where(a)}
       <ul class="figs">${fig(num(a.report.summary.recordsCompared), 'records compared')}${fig(k, 'differ from the original', true)}${fig(`${a.report.summary.passed}/${a.report.summary.checks}`, 'checks pass')}</ul>
-      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. ${k ? 'The brief said nothing about what caused these.' : `Where the brief was unclear it wrote its assumptions down, and the harness confirmed them.${decided(fr) ? ` Afterwards a person decided the ${decided(fr)} questions it had left open.` : ''}`}</p></div>${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])))}`, true));
+      <p style="margin-top:14px">It started from ${a.report.knowledgeEntriesAtStart} knowledge entries. ${k ? 'The brief said nothing about what caused these.' : `Where the brief was unclear it wrote its assumptions down, and the harness confirmed them.${decided(fr) ? ` Afterwards a person decided the ${decided(fr)} questions it had left open.` : ''}`}</p></div><div class="stack">${squares(f, Object.fromEntries(a.report.mismatches.map((m: any) => [m.legacyShiftId, ''])), a)}${differing}</div>`, true));
     const groups = triageEntries.filter((t) => a.report.mismatches.some((m: any) => t.match.legacyShiftIds.includes(m.legacyShiftId)));
-    if (groups.length) slides.push(slide('human', `<div><span class="tag">Human in the loop</span><h2>Every difference gets a decision, with a reason</h2><p>The agent may not treat a mismatch as acceptable, and it cannot edit the decision file.</p></div>
-      <ul class="pts">${groups.map((g) => `<li><b>${g.match.legacyShiftIds.length} record${g.match.legacyShiftIds.length === 1 ? '' : 's'}: <code>${esc(g.decision)}</code></b><br>${esc(g.reason)}</li>`).join('')}</ul>`, true));
-    if (z !== a) slides.push(slide('', `<div><span class="tag">Feature ${later.indexOf(f) + 2} · ${esc(f)} · run ${esc(z.id)}</span><h2>After the decisions: ${z.report.summary.failed === 0 ? 'all five checks pass' : `${z.report.summary.failed} checks still fail`}</h2>
-      <ul class="figs">${fig(num(z.report.summary.recordsCompared), 'records compared')}${fig(z.report.summary.unexplained, 'unexplained differences', true)}${fig(`${a.report.knowledgeEntriesAtStart} → ${metaOf(fr)?.knowledgeEntriesAtEnd ?? knowledge.length}`, 'knowledge entries')}</ul></div>${squares(f, marksOf(z))}`, true));
+    if (groups.length) slides.push(slide('human', `<div><h2>Every difference gets a decision, with a reason</h2><p class="ctx">A person decides here</p><p>The agent may not treat a mismatch as acceptable, and it cannot edit the decision file.</p></div>
+      ${table(`The decision file after run ${esc(a.id)}.`, ['Decision', 'Reason'], groups.map((g) => [`<b>${g.match.legacyShiftIds.length} record${g.match.legacyShiftIds.length === 1 ? '' : 's'}: <code>${esc(g.decision)}</code></b>`, esc(g.reason)]))}`, true));
+    if (z !== a) slides.push(slide('', `<div><h2>After the decisions: ${z.report.summary.failed === 0 ? 'all five checks pass' : `${z.report.summary.failed} checks still fail`}</h2>${where(z)}
+      <ul class="figs">${fig(num(z.report.summary.recordsCompared), 'records compared')}${fig(z.report.summary.unexplained, 'unexplained differences', true)}${fig(`${a.report.knowledgeEntriesAtStart} → ${metaOf(fr)?.knowledgeEntriesAtEnd ?? knowledge.length}`, 'knowledge entries')}</ul></div>${squares(f, marksOf(z), z)}`, true));
   }
   if (timed) {
-    const col = (f: (x: NonNullable<typeof timed>[number]) => number) => timed.map(f).join(' → ');
-    slides.push(slide('', `<div><span class="tag">Does the method improve?</span><h2>${timed.length} features: ${list(timed.map((x) => x.minutes))} minutes of agent session</h2>
-    <ul class="figs trio">${fig(col((x) => x.minutes), 'minutes of agent session')}${fig(col((x) => x.start), 'knowledge entries at the start')}${fig(col((x) => x.stops), 'human stops')}</ul></div>
-    <div><p>Each session read the rules the earlier ones left behind before it wrote any code.</p><p>${timed.length} features are ${timed.length} data points, not a trend: they differ in size, and a later one can reuse an earlier one's data. Session time, differences found and human stops per application are the numbers I would track to know whether the method is getting better.</p></div>`, true));
+    slides.push(slide('', `<div><h2>${timed.length} features: ${list(timed.map((x) => x.minutes))} minutes of agent session</h2>
+    <p>Each session read the rules the earlier ones left behind before it wrote any code.</p><p>${timed.length} features are ${timed.length} data points, not a trend: they differ in size, and a later one can reuse an earlier one's data. Session time, differences found and human stops per application are the numbers I would track to know whether the method is getting better.</p></div>
+    ${table('One agent session per feature, from the session files.', ['Feature', 'Session minutes', 'Knowledge entries at start', 'Human stops'], timed.map((x, n) => [esc(features[n]), String(x.minutes), String(x.start), String(x.stops)]), [1, 2, 3])}`, true));
   }
-  if (findings[0]) slides.push(slide('', `<div><span class="tag">A finding</span><h2>${findings[0].title}</h2></div><div><p>${findings[0].text}</p><p><a href="details.html#seeded">See the seeded fault</a></p></div>`, true));
-  slides.push(slide('', `<div><span class="tag">A second seeded fault</span><h2>One table without row-level security: ${leakFailed.length} of ${leakFault.broken.length} isolation tests fail</h2>
+  if (findings[0]) slides.push(slide('', `<div><h2>${findings[0].title}</h2><p class="ctx">A seeded fault: a wrong calculation put in on purpose</p></div><div><p>${findings[0].text}</p><p><a href="details.html#seeded">See the seeded fault</a></p></div>`, true));
+  slides.push(slide('', `<div><h2>One table without row-level security: ${leakFailed.length} of ${leakFault.broken.length} isolation tests fail</h2><p class="ctx">A second seeded fault</p>
     <p>${esc(leakFault.fault)} The tests were run unchanged. Switched back on, all ${leakFault.broken.length} pass.</p></div>
-    <ul class="pts">${leakFailed.slice(0, 4).map((c) => `<li><b>${esc(c.name)}</b>${c.detail ? `<br>${esc(c.detail)}` : ''}</li>`).join('')}</ul>`, true));
-  slides.push(slide('', `<div><span class="tag">Guardrails</span><h2>Enforced and audited, not promised</h2>
+    ${table('Four of the failing tests.', ['Isolation test', 'What it saw'], leakFailed.slice(0, 4).map((c) => [esc(c.name), c.detail ? `<span class="no">${esc(c.detail)}</span>` : '']))}`, true));
+  slides.push(slide('', `<div><h2>What the agent is kept from, and how that is checked</h2>
     <ul class="figs">${fig(num(toolCalls), 'agent tool calls audited')}${fig(leaks, 'leaks of the original logic', true)}</ul></div>
     <ul class="pts">${gates.map((g) => `<li>${g}</li>`).join('')}</ul>`, true));
   // The owner's own positions. Each is something this demo ran into, not a general principle.
@@ -615,16 +637,16 @@ ${later.map(laterFeature).join('\n')}
   // What the runs showed, each with its evidence. A lesson appears only if the run files hold it.
   const view = [
     ['Enforce what you can. An instruction can be skipped.', `The guard and the harness are enforced. "Stop and ask" was only an instruction.${skipped ? ` In ${skipped} the agent skipped it and happened to be right.` : ''}`],
-    ['Matching totals are not validation.', `With a seeded wrong calculation every tenant total still matched. Only ${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weekly totals and the record-by-record check caught it.`],
+    ['Totals that match do not prove the records match.', `With a seeded wrong calculation every tenant total still matched. Only ${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weekly totals and the record-by-record check caught it.`],
     kept > 0 && ['A legacy bug needs a decision too.', `Legacy drops seconds before it computes. ${kept} records differed, and a person decided to keep that: a migration does not change a payslip on its own.`],
     twice && ['A lesson from one feature can be wrong for the next.', 'A rule left by the first feature was the opposite of what legacy does in the second. The harness flagged it and a person chose.'],
-    ['Tenant isolation is tested, not assumed.', `${leakFault.broken.length} negative tests run as the runtime role in every run. With row-level security off on one table, ${leakFailed.length} of ${leakFault.broken.length} fail.`],
-    ['The honesty claim rests on an audit.', `"The agent never saw the original logic" is checked afterwards: ${num(toolCalls)} tool calls across ${metas.length} sessions, ${leaks} leaks.`],
+    ['Tenant isolation needs its own tests.', `${leakFault.broken.length} negative tests run as the runtime role in every run. With row-level security off on one table, ${leakFailed.length} of ${leakFault.broken.length} fail.`],
+    ['"The agent never saw the original" has to be checked.', `It is audited after each session: ${num(toolCalls)} tool calls across ${metas.length} sessions, ${leaks} leaks.`],
   ].filter((v): v is [string, string] => Array.isArray(v));
-  slides.push(slide('', `<div><span class="tag">My view</span><h2>What this demo taught me</h2><p>Arthur Gao. ${view.length} lessons, each with the evidence behind it.</p>
+  slides.push(slide('', `<div><h2>What this demo taught me</h2><p class="ctx">Arthur Gao</p><p>${view.length} lessons, each with the evidence behind it.</p>
     <p>On a real migration I would also migrate what other features depend on first, move live customers one tenant at a time with a way back, and give screens and APIs their own like-for-like check.</p></div>
     <ol class="view">${view.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`, true, 16_000));
-  const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
+  const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li class="${st}"><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
   slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>
     <dl class="who"><dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd>
@@ -634,7 +656,7 @@ ${later.map(laterFeature).join('\n')}
       ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement, with where this demo shows it, or a plain statement that it does not.'],
       ['btn', REPO_URL, 'Repository', 'The code on GitHub: the harness, the guard, the feature code the agent wrote, and the run files.'],
     ] as const).map(([cls, href, label, tip], k) => `<a class="${cls}" style="--k:${k}" href="${href}" data-tip="${esc(tip)}">${label}</a>`).join('')}</div></div>
-    <ul class="need">${need('shown', '✓')}${need('partly', '◐')}${need('cv', '○')}</ul>`, true));
+    <ul class="need">${need('shown', 'shown')}${need('partly', 'stand-in')}${need('cv', 'not in this demo')}</ul>`, true));
   const totalSeconds = Math.round(durations.reduce((a, b) => a + b, 0) / 10_000) * 10;
   const deck = (await text('site/deck.html'))
     .replace('/*ARCH_CSS*/', ARCH_CSS).replace('/*ARCH_JS*/', ARCH_JS)

@@ -6,77 +6,106 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Like for like</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a self-running briefing for one reader
-   IDEA an annual-report slide deck: one claim per slide, the figure as the picture
-   PICTURE per slide: the loop, the grid of compared records, or one large figure
-   COLOUR white ground, black ink; slides where a human decides are inverted with a vermilion #ff4a1c bar and tag; night #120d0b
-   TYPE Sofia Sans Condensed 800 + Instrument Sans
-   LAYOUT one slide per screen, text left, picture right on a laptop; stacked on a phone; controls in a bottom bar */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f3eee9);--mute:light-dark(#555150,#b0a7a1);--rule:light-dark(#dcd8d3,#3a302b);--red:light-dark(#ff4a1c,#ff6a40);--on-red:#160805;--bar:56px}
+   IDEA a reconciliation worksheet: the old system's figures beside the rebuilt ones, with a person's marks on it
+   PICTURE per slide: a small table of real rows, or the sheet of compared records
+   COLOUR warm paper #fbf7ef, slate ink; highlighter amber #f7c948 only where a person decides; rust #b0401a for a difference; green for a match; night #1b1a17
+   TYPE Newsreader for headings, IBM Plex Sans for text, IBM Plex Mono for every figure and id
+   LAYOUT one slide per screen, text left, data right on a laptop; stacked on a phone; controls in a bottom bar */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#1b1a17);--alt:light-dark(#f3ecdf,#24221e);--ink:light-dark(#22292b,#efe9dc);--mute:light-dark(#5d615c,#b3ab9c);--rule:light-dark(#dcd3c1,#3c3830);--mark:light-dark(#f7c948,#e9b93a);--on-mark:#2a2206;--hot:light-dark(#b0401a,#f08a5d);--ok:light-dark(#2f7d5b,#6fbf99);--bar:56px;--sans:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
-code{font:.85em ui-monospace,SFMono-Regular,Menlo,monospace;background:color-mix(in srgb,currentColor 10%,transparent);padding:1px 4px;border-radius:3px}
-h1,h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 .35em}
-h1{font-size:clamp(52px,9vw,112px)}
-h2{font-size:clamp(32px,4.6vw,60px);max-width:20ch}
+html{scrollbar-color:var(--rule) transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+::selection{background:var(--mark);color:var(--on-mark)}
+a{color:inherit;text-decoration-color:var(--hot);text-decoration-thickness:1.5px;text-underline-offset:3px}
+code{font:.85em var(--mono);background:var(--alt);border:1px solid var(--rule);padding:0 4px;border-radius:3px}
+h1,h2{font-family:var(--serif);font-weight:500;line-height:1.12;letter-spacing:-.015em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(46px,7vw,92px)}
+h2{font-size:clamp(27px,3.3vw,44px);max-width:22ch}
 p{margin:0 0 .7em;max-width:58ch}
-.slide{padding:clamp(20px,4vw,56px) max(5vw,16px,env(safe-area-inset-right,0px)) clamp(20px,4vw,56px) max(5vw,16px,env(safe-area-inset-left,0px));border-bottom:6px solid var(--ink)}
+.slide{padding:clamp(20px,4vw,56px) max(5vw,16px,env(safe-area-inset-right,0px)) clamp(20px,4vw,56px) max(5vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--rule)}
 .slide-in{max-width:1240px;margin:0 auto;display:grid;gap:clamp(16px,3vw,48px);grid-template-columns:minmax(0,1fr);align-content:center;min-height:100%}
-@media(min-width:900px){.slide-in.split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}}
-.tag{display:inline-block;font-weight:600;font-size:15px;border:1.5px solid currentColor;border-radius:99px;padding:2px 12px;margin-bottom:14px}
-.human{background:var(--ink);color:var(--bg);box-shadow:inset 14px 0 0 var(--red)}
-.human .tag{background:var(--red);color:var(--on-red);border-color:var(--red)}
-.big{font:800 clamp(64px,11vw,150px)/.95 "Sofia Sans Condensed",system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
-.figs{list-style:none;padding:0;margin:0;display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(8em,1fr))}
-.figs b{display:block;font:800 clamp(44px,6vw,84px)/1 "Sofia Sans Condensed",system-ui,sans-serif;white-space:nowrap}
-.figs span{font-size:15px;opacity:.8}
-.figs.trio{grid-template-columns:minmax(0,1fr)}
-.figs.trio b{font-size:clamp(40px,5vw,68px)}
-.hot{color:var(--red)}
+@media(min-width:900px){.slide-in.split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}.slide-in.split.data{grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr)}}
+/* which feature and run a slide reports on: sits under the heading, in the type used for ids */
+.ctx{font:13.5px/1.4 var(--mono);color:var(--mute);margin:0 0 16px}
+.human{background:color-mix(in srgb,var(--mark) 14%,var(--bg))}
+.human .ctx{display:inline-block;background:var(--mark);color:var(--on-mark);font-weight:500;padding:2px 8px;border-radius:3px}
+.lede{font-size:clamp(18px,1.9vw,23px);line-height:1.45}
+.small{font-size:14px;color:var(--mute)}
+/* a short report: label on the left, the figure on the right */
+.figs{list-style:none;padding:0;margin:0;max-width:26em;border-top:1.5px solid var(--ink)}
+.figs li{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.figs b{font:500 clamp(22px,2.4vw,32px)/1.1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs span{font-size:15px;color:var(--mute)}
+.hot{color:var(--hot)}.figs .ok{color:var(--ok)}
+table.tbl{border-collapse:collapse;width:100%;font-size:16px}
+.tbl caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:8px;caption-side:top}
+.tbl th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:1.5px solid var(--ink);padding:5px 14px 5px 0;vertical-align:bottom}
+.stack .tbl td{padding-top:6px;padding-bottom:6px}
+.tbl td{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl th.n{text-align:right}
+.tbl td.n,.tbl .id{font-size:.93em}
+.tbl td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tbl .id{font-family:var(--mono);white-space:nowrap}
+.tbl .ok{color:var(--ok);font-weight:600}
+.tbl .no{color:var(--hot);font-weight:600}
+.tbl mark,.pts mark{background:var(--mark);color:var(--on-mark);padding:0 4px;border-radius:2px}
+.scroll{overflow-x:auto}
 ul.pts{padding-left:1.1em;margin:0}
 ul.pts li{margin-bottom:8px;max-width:60ch}
-.labels{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}
-.labels li{border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600}
-.loop{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:st}
-.loop li{counter-increment:st;display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center}
-.loop li::before{content:counter(st);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:5px solid var(--ink);font:800 22px/1 "Sofia Sans Condensed",system-ui,sans-serif}
-.loop li.h::before{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.loop{list-style:none;padding:0;margin:0;counter-reset:st;border-top:1.5px solid var(--ink)}
+.loop li{counter-increment:st;display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;align-items:start;padding:11px 0;border-bottom:1px solid var(--rule)}
+.loop li::before{content:counter(st);display:grid;place-items:center;width:30px;height:30px;border-radius:5px;border:1.5px solid var(--ink);font:500 15px/1 var(--mono)}
+.loop li.h{background:color-mix(in srgb,var(--mark) 22%,transparent)}
+.loop li.h::before{background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
 .loop li.k::before{background:var(--ink);color:var(--bg)}
 .loop b{display:block}
 .loop span{font-size:15px;color:var(--mute)}
-.gridbox{display:grid;gap:10px}
-.gridbox p{margin:0;font-size:13px;font-weight:600}
+/* the sheet of compared records: one cell per record, grouped by tenant with that tenant's totals */
+.gridbox{display:grid;gap:12px}
+.gridbox p{margin:0 0 5px;max-width:none;font-size:13.5px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
+.gridbox p b{font-weight:600}
+.gridbox p span{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--mute)}
+.gridbox p .ok{color:var(--ok)}.gridbox p .no{color:var(--hot)}
 .sq{display:flex;flex-wrap:wrap;gap:2px}
-.sq i{width:var(--c,9px);height:var(--c,9px);background:color-mix(in srgb,var(--ink) 22%,var(--bg))}
-.sq i.bad{background:var(--red)}
-.sq i.keep{background:var(--bg);box-shadow:inset 0 0 0 3px var(--red)}
+.sq i{width:var(--c,9px);height:var(--c,9px);border-radius:1.5px;background:color-mix(in srgb,var(--ok) 34%,var(--bg))}
+.sq i.bad{background:var(--hot)}
+.sq i.keep{background:var(--mark);box-shadow:inset 0 0 0 1px var(--on-mark)}
 .js .slide.on .sq i{animation:pop .25s both;animation-delay:calc(var(--i)*var(--step,2ms))}
 @keyframes pop{from{opacity:.08}to{opacity:1}}
-.need{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.need li{display:grid;grid-template-columns:1.6em minmax(0,1fr);font-size:15px}
-.view{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:v}
-.view li{counter-increment:v;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px}
-.view li::before{content:counter(v);grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);font:800 17px/1 "Sofia Sans Condensed",system-ui,sans-serif}
-.view b{font-size:17px}
-.view span{font-size:15px;color:var(--mute)}
+.sheet,.stack{display:grid;gap:16px}
+.tbl i{color:var(--mute)}
+.key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;padding:0;margin:0;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:1.5px;margin-right:6px;background:color-mix(in srgb,var(--ok) 34%,var(--bg))}
+.key .bad{background:var(--hot)}.key .keep{background:var(--mark);box-shadow:inset 0 0 0 1px var(--on-mark)}
+.need{list-style:none;padding:0;margin:0;border-top:1.5px solid var(--ink)}
+.need li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;font-size:14.5px;padding:5px 0;border-bottom:1px solid var(--rule)}
+.need li span:first-child{font:13px/1.7 var(--mono);color:var(--mute)}
+.need li.shown span:first-child{color:var(--ok)}
+.view{list-style:none;padding:0;margin:0;counter-reset:v;border-top:1.5px solid var(--ink)}
+.view li{counter-increment:v;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.view li::before{content:counter(v);grid-row:span 2;font:500 15px/1.7 var(--mono);color:var(--mute)}
+.view b{font-size:16.5px;font-weight:600}
+.view span{font-size:14.5px;color:var(--mute)}
 .who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 .7em;font-size:15px;max-width:58ch}
 .who dt{font-weight:600;white-space:nowrap}
 .who dd{margin:0}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.btn{display:inline-block;font-weight:600;border:1.5px solid var(--ink);border-radius:99px;padding:10px 18px;text-decoration:none}
+.btn{display:inline-block;font-weight:600;font-size:15.5px;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;text-decoration:none;transition:background .2s}
 .btn.solid{background:var(--ink);color:var(--bg)}
-/* The closing buttons flash in turn; each shows a popup under the row saying what the click leads to (also on hover and focus). */
+.btn:not(.solid):hover{background:var(--alt)}
+/* The closing buttons are marked in turn; each shows a note under the row saying what the click leads to (also on hover and focus). */
 .cta{position:relative}
-.cta .btn::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 12px);box-sizing:border-box;width:min(360px,100%);padding:10px 14px;border-radius:6px;background:var(--red);color:var(--on-red);font-size:14px;font-weight:600;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
+.cta .btn::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 12px);box-sizing:border-box;width:min(360px,100%);padding:10px 14px;border-radius:6px;background:var(--mark);color:var(--on-mark);font-size:14px;font-weight:500;line-height:1.4;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
 .js .slide.on .cta .btn{animation:cta 9s infinite;animation-delay:calc(var(--k)*3s)}
 .js .slide.on .cta .btn::after{animation:tip 9s infinite;animation-delay:calc(var(--k)*3s)}
-@keyframes cta{0%,33%,100%{box-shadow:0 0 0 0 var(--red)}4%,12%,20%,28%{box-shadow:0 0 0 5px var(--red)}8%,16%,24%{box-shadow:0 0 0 0 var(--red)}}
-/* stacked layout: keep room under the buttons so the popup does not cover the list that follows */
+@keyframes cta{0%,33%,100%{outline:3px solid transparent;outline-offset:2px}3%,30%{outline:3px solid var(--mark);outline-offset:2px}}
+/* stacked layout: keep room under the buttons so the note does not cover the list that follows */
 @media(max-width:899px){.cta{margin-bottom:96px}}
 @keyframes tip{0%,33%,100%{opacity:0}3%,30%{opacity:1}}
 .js .slide.on .cta:hover .btn,.js .slide.on .cta:focus-within .btn,.js .slide.on .cta:hover .btn::after,.js .slide.on .cta:focus-within .btn::after{animation:none}
@@ -86,34 +115,35 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
 .slide.wide .arch-steps{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px}
 .slide.wide .arch-steps button{padding:4px 8px;font-size:14px}
 .slide.wide .arch-steps li:not(:has([aria-current=true])){display:none}
-.slide.wide .arch-sv svg{max-height:calc(100vh - 410px)}
+.slide.wide .arch-sv svg{max-height:calc(100vh - 380px)}
 nav.bar{display:none}
 /* With JavaScript: one slide per screen and a control bar. Without: the slides read top to bottom. */
 .js body{overflow:hidden}
 .js .deck{height:calc(100% - var(--bar) - env(safe-area-inset-bottom,0px));position:relative}
 .js .slide{position:absolute;inset:0;overflow-y:auto;border-bottom:0;opacity:0;visibility:hidden;transition:opacity .35s}
 .js .slide.on{opacity:1;visibility:visible}
-.js nav.bar{display:flex;align-items:center;gap:10px;height:calc(var(--bar) + env(safe-area-inset-bottom,0px));padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(5vw,16px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--bg);position:relative}
-nav.bar button{font:600 15px/1 "Instrument Sans",system-ui,sans-serif;min-width:44px;min-height:40px;border:1.5px solid var(--bg);border-radius:99px;background:none;color:inherit;cursor:pointer;padding:0 12px}
-nav.bar button:focus-visible,.btn:focus-visible,.dots button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-nav.bar .count{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.js nav.bar{display:flex;align-items:center;gap:10px;height:calc(var(--bar) + env(safe-area-inset-bottom,0px));padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(5vw,16px,env(safe-area-inset-left,0px));background:var(--alt);color:var(--ink);border-top:1px solid var(--rule);position:relative}
+nav.bar button{font:500 15px/1 var(--sans);min-width:44px;min-height:38px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:6px;background:var(--bg);color:inherit;cursor:pointer;padding:0 12px}
+nav.bar button:hover{border-color:var(--ink)}
+nav.bar button:focus-visible,.btn:focus-visible,.dots button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+nav.bar .count{font:13.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
 .dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
-nav.bar .dots button{min-width:0;min-height:0;width:12px;height:12px;padding:0;border-radius:50%;border:1.5px solid var(--bg)}
-.dots button.h{border-color:var(--red)}
-.dots button[aria-current=true]{background:var(--bg)}
-.dots button.h[aria-current=true]{background:var(--red)}
+nav.bar .dots button{min-width:0;min-height:0;width:12px;height:12px;padding:0;border-radius:50%;border:1.5px solid var(--mute);background:none}
+nav.bar .dots button.h{border-radius:2px;border-color:var(--on-mark);background:var(--mark)}
+nav.bar .dots button[aria-current=true]{background:var(--ink);border-color:var(--ink)}
+nav.bar .dots button.h[aria-current=true]{background:var(--mark);box-shadow:0 0 0 2px var(--alt),0 0 0 3.5px var(--ink)}
 nav.bar a{font-size:14px;font-weight:600;white-space:nowrap}
-.keys{font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:4px}
-.keys kbd{font:600 13px/1 "Instrument Sans",system-ui,sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:3px 6px}
-/* Until the reader turns a page themselves, the arrows flash to say they can. */
-nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:flash 1.4s ease-in-out infinite}
-@keyframes flash{50%{background:var(--red);border-color:var(--red);color:var(--on-red)}}
+.keys{font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:4px;color:var(--mute)}
+.keys kbd{font:500 13px/1 var(--mono);border:1px solid currentColor;border-radius:4px;padding:3px 6px;color:var(--ink)}
+/* Until the reader turns a page themselves, the arrows are marked to say they can. */
+nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:flash 1.6s ease-in-out infinite}
+@keyframes flash{50%{background:var(--mark);border-color:var(--on-mark);color:var(--on-mark)}}
 @media(max-width:900px),(hover:none){.keys{display:none}}
-.prog{position:absolute;left:0;top:0;height:4px;background:var(--red);width:0}
+.prog{position:absolute;left:0;top:-1px;height:3px;background:var(--hot);width:0}
 .prog.run{animation:prog var(--dur,8s) linear forwards}
 @keyframes prog{to{width:100%}}
-@media(max-width:600px){.dots{display:none}nav.bar .count{flex:1;text-align:center}body{font-size:16px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.figs b{font-size:38px}.figs span{font-size:13px}.sq i{width:min(var(--c,9px),7px);height:min(var(--c,9px),7px)}.sq{gap:1.5px}}
-@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i,.js .slide.on .cta .btn,.js .slide.on .cta .btn::after{animation:none}nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:none;border-color:var(--red)}}
+@media(max-width:600px){.dots{display:none}nav.bar .count{flex:1;text-align:center}body{font-size:16px}.sq i{width:min(var(--c,9px),7px);height:min(var(--c,9px),7px)}.sq{gap:1.5px}.tbl{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.js .slide{transition:none}.js .slide.on .sq i,.js .slide.on .cta .btn,.js .slide.on .cta .btn::after{animation:none}nav.bar.hint #prev,nav.bar.hint #next,nav.bar.hint kbd{animation:none;border-color:var(--hot)}}
 </style>
 </head>
 <body>

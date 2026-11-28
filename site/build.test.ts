@@ -157,7 +157,9 @@ describe('deck (index.html)', () => {
     // title, job, method, system, feature 1 run, human, feature 2 run, human, feature 2 final run, feature 3 run,
     // faster, finding, tenancy fault, guardrails, my view, closing
     expect(slides()).toEqual(['', '', '', 'wide', '', 'human', '', 'human', '', '', '', '', '', '', '', '']);
-    expect(deck.match(/<span class="tag">Human in the loop<\/span>/g)).toHaveLength(2);
+    expect(deck.match(/<section class="slide human"[^>]*><div class="slide-in split"><div><h2>[^<]+<\/h2><p class="ctx">A person decides here<\/p>/g)).toHaveLength(2);
+    // the redesign dropped the label above each heading
+    expect(deck).not.toContain('class="tag"');
     const seconds = [...deck.matchAll(/data-dur="(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0) / 1000;
     expect(deck).toContain(`in ${slides().length} slides and about ${Math.round(seconds / 10) * 10} seconds`);
   });
@@ -232,13 +234,12 @@ describe('deck (index.html)', () => {
 
   it('compares every migration session from its meta file and says it is not a trend', () => {
     const metas = ['002', '004', '005'].map((id) => json(`runs/${id}/meta.json`));
-    const col = (f: (m: any) => number) => metas.map(f).join(' → ');
     const minutes = metas.map((m) => m.session.durationMinutes);
     expect(minutes).toEqual([...minutes].sort((a, b) => b - a));
     expect(deck).toContain(`<h2>3 features: ${minutes[0]}, ${minutes[1]} and ${minutes[2]} minutes of agent session</h2>`);
-    expect(deck).toContain(`<b>${col((m) => m.session.durationMinutes)}</b><span>minutes of agent session</span>`);
-    expect(deck).toContain(`<b>${col((m) => m.knowledgeEntriesAtStart)}</b><span>knowledge entries at the start</span>`);
-    expect(deck).toContain(`<b>${col((m) => m.session.humanStops)}</b><span>human stops</span>`);
+    // one table row per feature: minutes, knowledge entries at the start, human stops
+    const rows = [...deck.matchAll(/<tr><td>([a-z-]+)<\/td><td class="n">(\d+)<\/td><td class="n">(\d+)<\/td><td class="n">(\d+)<\/td><\/tr>/g)].map((m) => [m[1], Number(m[2]), Number(m[3]), Number(m[4])]);
+    expect(rows).toEqual(metas.map((m, i) => [FEATURES[i], m.session.durationMinutes, m.knowledgeEntriesAtStart, m.session.humanStops]));
     expect(deck).toContain('3 features are 3 data points, not a trend:');
     expect(html).toContain(`Session times so far: ${minutes[0]}, ${minutes[1]} and ${minutes[2]} minutes; 3 data points, not a trend.`);
   });
@@ -246,7 +247,7 @@ describe('deck (index.html)', () => {
   it('shows the third feature passing first time without a human stop, and says the agent skipped a stop', () => {
     const r5 = runs.find((r) => r.id === '005')!.report;
     expect(r5.feature).toBe('weekend-rates');
-    expect(deck).toContain(`<span class="tag">Feature 3 · weekend-rates · run 005</span><h2>Right first time, with no human stop</h2>`);
+    expect(deck).toContain(`<h2>Right first time, with no human stop</h2><p class="ctx">Feature 3 · weekend-rates · run 005</p>`);
     expect(deck).toContain(`It started from ${r5.knowledgeEntriesAtStart} knowledge entries.`);
     expect(deck).toContain('Afterwards a person decided the 2 questions it had left open.');
     expect(html).toContain('A day-based rate applies to the whole shift');
@@ -278,15 +279,15 @@ describe('deck (index.html)', () => {
   });
 
   it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {
-    const view = /<span class="tag">My view<\/span><h2>What this demo taught me<\/h2>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
+    const view = /<h2>What this demo taught me<\/h2><p class="ctx">Arthur Gao<\/p>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
     const lessons = [...view.matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
     expect(lessons.map((l) => l[0])).toEqual([
       'Enforce what you can. An instruction can be skipped.',
-      'Matching totals are not validation.',
+      'Totals that match do not prove the records match.',
       'A legacy bug needs a decision too.',
       'A lesson from one feature can be wrong for the next.',
-      'Tenant isolation is tested, not assumed.',
-      'The honesty claim rests on an audit.',
+      'Tenant isolation needs its own tests.',
+      esc('"The agent never saw the original" has to be checked.'),
     ]);
     // each lesson carries its evidence from the run files
     const seeded = json('runs/seeded/report.json');
