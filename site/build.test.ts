@@ -218,6 +218,9 @@ describe('deck (index.html)', () => {
     expect(buttons[2]![2]).toContain('GitHub');
     expect(deck).toContain('.cta .btn::after{content:attr(data-tip)');
     expect(deck).toContain('animation-delay:calc(var(--k)*3s)');
+    // the popup stays inside the button row's width, and has room under it when the slide is stacked
+    expect(deck).toContain('box-sizing:border-box;width:min(360px,100%)');
+    expect(deck).toContain('@media(max-width:899px){.cta{margin-bottom:96px}}');
   });
 
   it('is self-contained and small', () => {

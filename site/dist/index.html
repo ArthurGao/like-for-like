@@ -62,10 +62,12 @@ ul.pts li{margin-bottom:8px;max-width:60ch}
 .btn.solid{background:var(--ink);color:var(--bg)}
 /* The closing buttons flash in turn; each shows a popup under the row saying what the click leads to (also on hover and focus). */
 .cta{position:relative}
-.cta .btn::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 12px);width:min(360px,100%);padding:10px 14px;border-radius:6px;background:var(--red);color:var(--on-red);font-size:14px;font-weight:600;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
+.cta .btn::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 12px);box-sizing:border-box;width:min(360px,100%);padding:10px 14px;border-radius:6px;background:var(--red);color:var(--on-red);font-size:14px;font-weight:600;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
 .js .slide.on .cta .btn{animation:cta 9s infinite;animation-delay:calc(var(--k)*3s)}
 .js .slide.on .cta .btn::after{animation:tip 9s infinite;animation-delay:calc(var(--k)*3s)}
 @keyframes cta{0%,33%,100%{box-shadow:0 0 0 0 var(--red)}4%,12%,20%,28%{box-shadow:0 0 0 5px var(--red)}8%,16%,24%{box-shadow:0 0 0 0 var(--red)}}
+/* stacked layout: keep room under the buttons so the popup does not cover the list that follows */
+@media(max-width:899px){.cta{margin-bottom:96px}}
 @keyframes tip{0%,33%,100%{opacity:0}3%,30%{opacity:1}}
 .js .slide.on .cta:hover .btn,.js .slide.on .cta:focus-within .btn,.js .slide.on .cta:hover .btn::after,.js .slide.on .cta:focus-within .btn::after{animation:none}
 .cta .btn:hover::after,.cta .btn:focus-visible::after{opacity:1}
