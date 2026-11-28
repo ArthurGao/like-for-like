@@ -594,7 +594,7 @@ ${later.map(laterFeature).join('\n')}
     ['Move live customers one tenant at a time.', 'Run old and new side by side on the same input for a pay period; switch a tenant when its report is clean, and keep the way back.'],
     ['Screens and APIs need their own check.', 'This harness covers data and calculations only. I would compare API responses and key screens the same way: old against new, every difference decided.'],
   ];
-  slides.push(slide('', `<div><span class="tag">My view</span><h2>How I would run the real migration</h2><p>Arthur Gao. Five positions this demo led me to.</p></div>
+  slides.push(slide('', `<div><span class="tag">My view</span><h2>What this demo taught me</h2><p>Arthur Gao. Five positions I would bring to a real migration.</p></div>
     <ol class="view">${view.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`, true, 12_000));
   const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
   slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>

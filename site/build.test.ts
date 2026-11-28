@@ -236,7 +236,7 @@ describe('deck (index.html)', () => {
   });
 
   it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {
-    const view = /<span class="tag">My view<\/span><h2>How I would run the real migration<\/h2>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
+    const view = /<span class="tag">My view<\/span><h2>What this demo taught me<\/h2><p>Arthur Gao\. Five positions I would bring to a real migration\.<\/p>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
     expect(view.match(/<li>/g)).toHaveLength(5);
     expect(deck).toContain('<dl class="who"><dt>Arthur Gao</dt>');
     expect(deck).toContain('<dt>Claude Code</dt>');
