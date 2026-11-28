@@ -611,15 +611,19 @@ ${later.map(laterFeature).join('\n')}
     <ul class="figs">${fig(num(toolCalls), 'agent tool calls audited')}${fig(leaks, 'leaks of the original logic', true)}</ul></div>
     <ul class="pts">${gates.map((g) => `<li>${g}</li>`).join('')}</ul>`, true));
   // The owner's own positions. Each is something this demo ran into, not a general principle.
+  const kept = triageEntries.filter((t) => t.decision === 'legacy-bug-keep').reduce((n, t) => n + t.match.legacyShiftIds.length, 0);
+  // What the runs showed, each with its evidence. A lesson appears only if the run files hold it.
   const view = [
-    ['Agree what "the same" means first.', 'Which outputs, compared record by record, before any code is written. Totals alone hid a real fault here.'],
-    ['Migrate what other features depend on first.', 'Later features then start from data that is already checked and from rules already written down.'],
-    ['The agent never decides what a difference means.', 'It also never edits the checks, and it asks before touching tenancy, roles or rounding. These are enforced, not requested.'],
-    ['Move live customers one tenant at a time.', 'Run old and new side by side on the same input for a pay period; switch a tenant when its report is clean, and keep the way back.'],
-    ['Screens and APIs need their own check.', 'This harness covers data and calculations only. I would compare API responses and key screens the same way: old against new, every difference decided.'],
-  ];
-  slides.push(slide('', `<div><span class="tag">My view</span><h2>What this demo taught me</h2><p>Arthur Gao. Five positions I would bring to a real migration.</p></div>
-    <ol class="view">${view.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`, true, 12_000));
+    ['Enforce what you can. An instruction can be skipped.', `The guard and the harness are enforced. "Stop and ask" was only an instruction.${skipped ? ` In ${skipped} the agent skipped it and happened to be right.` : ''}`],
+    ['Matching totals are not validation.', `With a seeded wrong calculation every tenant total still matched. Only ${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weekly totals and the record-by-record check caught it.`],
+    kept > 0 && ['A legacy bug needs a decision too.', `Legacy drops seconds before it computes. ${kept} records differed, and a person decided to keep that: a migration does not change a payslip on its own.`],
+    twice && ['A lesson from one feature can be wrong for the next.', 'A rule left by the first feature was the opposite of what legacy does in the second. The harness flagged it and a person chose.'],
+    ['Tenant isolation is tested, not assumed.', `${leakFault.broken.length} negative tests run as the runtime role in every run. With row-level security off on one table, ${leakFailed.length} of ${leakFault.broken.length} fail.`],
+    ['The honesty claim rests on an audit.', `"The agent never saw the original logic" is checked afterwards: ${num(toolCalls)} tool calls across ${metas.length} sessions, ${leaks} leaks.`],
+  ].filter((v): v is [string, string] => Array.isArray(v));
+  slides.push(slide('', `<div><span class="tag">My view</span><h2>What this demo taught me</h2><p>Arthur Gao. ${view.length} lessons, each with the evidence behind it.</p>
+    <p>On a real migration I would also migrate what other features depend on first, move live customers one tenant at a time with a way back, and give screens and APIs their own like-for-like check.</p></div>
+    <ol class="view">${view.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`, true, 16_000));
   const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
   slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>

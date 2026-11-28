@@ -8,12 +8,13 @@ const H = 590;
 
 const steps = (s: number[]) => s.map((n) => `s${n}`).join(' ');
 
-function node(x: number, y: number, w: number, h: number, lines: string[], kind: 'plain' | 'human' | 'box' | 'solid', s: number[], badge = false) {
+function node(x: number, y: number, w: number, h: number, lines: string[], kind: 'plain' | 'human' | 'box' | 'solid', s: number[], badge = false, proof = false) {
   const cy = y + h / 2 - (lines.length - 1) * 9;
   const text = lines.map((l, i) => `<text x="${x + w / 2 + (kind === 'human' ? 4 : 0)}" y="${cy + i * 18 + 5}" text-anchor="middle" class="${i === 0 ? 't1' : 't2'}">${esc(l)}</text>`).join('');
-  return `<g class="n ${kind} ${steps(s)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="shape"/>${
+  return `<g class="n ${kind} ${proof ? 'proof ' : ''}${steps(s)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="shape"/>${
     kind === 'human' ? `<rect x="${x}" y="${y}" width="9" height="${h}" class="bar"/>` : ''}${text}${
-    badge ? `<circle cx="${x + w - 4}" cy="${y + 4}" r="13" class="badge"/><text x="${x + w - 4}" y="${y + 9}" text-anchor="middle" class="badge-t">H</text>` : ''}</g>`;
+    badge ? `<circle cx="${x + w - 4}" cy="${y + 4}" r="13" class="badge"/><text x="${x + w - 4}" y="${y + 9}" text-anchor="middle" class="badge-t">H</text>` : ''}${
+    proof ? `<rect x="${x + 10}" y="${y - 10}" width="58" height="20" rx="3" class="proof-r"/><text x="${x + 39}" y="${y + 4}" text-anchor="middle" class="proof-t">PROOF</text>` : ''}</g>`;
 }
 
 /** A polyline with an arrowhead on its last segment and a label at `at`. */
@@ -42,9 +43,9 @@ ${[
     node(330, 205, 220, 90, ['Agent', 'a fresh Claude Code session'], 'solid', [1, 2, 3, 6, 7]),
     node(650, 205, 220, 90, ['Feature code', 'mapping, migration,', 'calculation, tests'], 'plain', [3]),
     node(960, 205, 200, 90, ['New platform', 'PostgreSQL,', 'row-level security'], 'plain', [3, 4]),
-    node(330, 450, 220, 70, ['Transcript audit', 'result goes to a person'], 'plain', [7], true),
-    node(650, 450, 220, 70, ['Harness', 'five checks, no model calls'], 'solid', [4, 5]),
-    node(960, 450, 200, 70, ['Run report', 'every difference listed'], 'plain', [4, 5]),
+    node(330, 450, 220, 70, ['Transcript audit', 'result goes to a person'], 'plain', [7], true, true),
+    node(650, 450, 220, 70, ['Harness', 'five checks, no model calls'], 'solid', [4, 5], false, true),
+    node(960, 450, 200, 70, ['Run report', 'every difference listed'], 'plain', [4, 5], false, true),
     arrow([[140, 100], [140, 135], [390, 135], [390, 205]], 'brief, rules', [150, 152], [1]),
     arrow([[470, 100], [470, 205]], 'read first', [462, 124], [2, 6], { anchor: 'end' }),
     arrow([[240, 220], [330, 220]], 'schema', [248, 212], [2]),
@@ -62,7 +63,7 @@ ${[
 </svg>`;
   return `<figure class="arch"><div class="scroll arch-sv">${svg}</div>
 <ol class="arch-steps">${captions.map((c, i) => `<li><button type="button" data-step="${i + 1}"><b>${i + 1}</b><span>${c}</span></button></li>`).join('')}</ol>
-<figcaption>Dark nodes with a red bar, and the red H, are where a person decides. The dashed fence is what the agent may touch.</figcaption></figure>`;
+<figcaption>Dark nodes with a red bar, and the red H, are where a person decides. The dashed fence is what the agent may touch. The three nodes marked PROOF are what the result rests on: the harness that validates, the report it writes, and the audit of the agent's session.</figcaption></figure>`;
 }
 
 export const ARCH_CSS = `
@@ -76,6 +77,9 @@ export const ARCH_CSS = `
 .arch .human text{fill:var(--bg)}
 .arch .bar,.arch .badge{fill:var(--red)}
 .arch .badge-t{fill:var(--on-red);font:700 14px "Instrument Sans",system-ui,sans-serif}
+.arch .proof .shape{stroke-width:3.5}
+.arch .proof-r{fill:currentColor}
+.arch text.proof-t{fill:var(--bg);font:700 11px "Instrument Sans",system-ui,sans-serif;letter-spacing:.08em}
 .arch .fence-r{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:7 6}
 .arch text{fill:currentColor;font:13px "Instrument Sans",system-ui,sans-serif}
 .arch .t1{font-weight:600;font-size:15px}

@@ -278,8 +278,33 @@ describe('deck (index.html)', () => {
   });
 
   it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {
-    const view = /<span class="tag">My view<\/span><h2>What this demo taught me<\/h2><p>Arthur Gao\. Five positions I would bring to a real migration\.<\/p>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
-    expect(view.match(/<li>/g)).toHaveLength(5);
+    const view = /<span class="tag">My view<\/span><h2>What this demo taught me<\/h2>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
+    const lessons = [...view.matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
+    expect(lessons.map((l) => l[0])).toEqual([
+      'Enforce what you can. An instruction can be skipped.',
+      'Matching totals are not validation.',
+      'A legacy bug needs a decision too.',
+      'A lesson from one feature can be wrong for the next.',
+      'Tenant isolation is tested, not assumed.',
+      'The honesty claim rests on an audit.',
+    ]);
+    // each lesson carries its evidence from the run files
+    const seeded = json('runs/seeded/report.json');
+    const leak = json('runs/seeded-leak/report.json');
+    const calls = ['002', '004', '005'].reduce((n, id) => n + json(`runs/${id}/meta.json`).guardAudit.toolCalls, 0);
+    const keep = parseTriage(read('harness/triage.yaml')).filter((t) => t.decision === 'legacy-bug-keep').reduce((n, t) => n + t.match.legacyShiftIds.length, 0);
+    expect(lessons[0]![1]).toContain('In weekend-rates the agent skipped it');
+    expect(lessons[1]![1]).toContain(`${seeded.weeklyTotals.differing} of ${seeded.weeklyTotals.groups} weekly totals`);
+    expect(lessons[2]![1]).toContain(`${keep} records`);
+    expect(lessons[4]![1]).toContain(`${leak.broken.filter((c: any) => !c.ok).length} of ${leak.broken.length} fail`);
+    expect(lessons[5]![1]).toContain(`${calls.toLocaleString('en-NZ')} tool calls`);
+    expect(deck).toContain('On a real migration I would also');
+    // the three things that prove the result are marked in the system diagram, in both pages
+    for (const page of [deck, html]) {
+      expect(page.match(/<g class="n [a-z]+ proof /g)).toHaveLength(3);
+      expect(page.match(/class="proof-t">PROOF</g)).toHaveLength(3);
+      expect(page).toContain('The three nodes marked PROOF');
+    }
     expect(deck).toContain('<dl class="who"><dt>Arthur Gao</dt>');
     expect(deck).toContain('<dt>Claude Code</dt>');
     for (const page of [deck, html]) expect(page).not.toMatch(/Leading a team|tech lead/i);
