@@ -187,7 +187,6 @@ describe('deck (index.html)', () => {
       expect(deck).toContain(esc(t.reason));
     }
     expect(deck).toContain('href="details.html"');
-    expect(deck).toContain('<dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd></dl>');
     expect(html).toContain('<a href="./">The two-minute deck</a>');
   });
 
@@ -279,7 +278,7 @@ describe('deck (index.html)', () => {
     for (const c of failed) expect(html).toContain(esc(c.name));
   });
 
-  it('gives the owner\'s own view in five points, says who did what, and leaves team leadership out', () => {
+  it('gives the owner\'s own view in five points, and leaves team leadership out', () => {
     const view = /<h2>What this demo taught me<\/h2><p class="ctx">Arthur Gao<\/p>[\s\S]*?<ol class="view">([\s\S]*?)<\/ol>/.exec(deck)![1]!;
     const lessons = [...view.matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
     expect(lessons.map((l) => l[0])).toEqual([
@@ -307,8 +306,7 @@ describe('deck (index.html)', () => {
       expect(page.match(/class="proof-t">PROOF</g)).toHaveLength(3);
       expect(page).toContain('The three nodes marked PROOF');
     }
-    expect(deck).toContain('<dl class="who"><dt>Arthur Gao</dt>');
-    expect(deck.match(/<dl class="who">.*?<\/dl>/s)?.[0].match(/<dt>/g)).toHaveLength(1);
+    expect(deck).not.toMatch(/class="who"|\.who\b/);
     for (const page of [deck, html]) expect(page).not.toMatch(/Leading a team|tech lead/i);
   });
 
