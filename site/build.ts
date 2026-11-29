@@ -403,6 +403,7 @@ ${findings.length ? `<section class="band" id="findings"><div class="band-in">
   <h2>What this demo shows, and what it does not</h2>
   <p class="lede-s">In thirty seconds: a legacy feature was rebuilt by an agent that could not read the original logic, a harness compared ${num(totalCompared)} records with the original, and each difference went to a human whose decision became a rule for the next feature. ${shownCount} of the ${fit.length} requirements below are shown on this page; the rest are marked honestly.</p>
   <ul class="fit">${fit.map((f) => `<li><span class="fit-need">${esc(f.need)}</span><span class="fit-ev">${f.evidence}</span><span class="fit-st">${FIT_PILL[f.status]}</span></li>`).join('')}</ul>
+  <p class="cap"><b>Who did what.</b> The owner set the brief and the design (<code>docs/DESIGN_AND_PLAN.md</code>) and directed the work. A fresh Claude Code session did each feature migration. Decisions on differences were proposed by a Claude session and reviewed and approved by the owner, Arthur Gao.</p>
 </div></section>
 
 <section class="band" id="watch"><div class="band-in">
