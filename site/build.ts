@@ -649,8 +649,7 @@ ${later.map(laterFeature).join('\n')}
   const need = (st: Fit['status'], mark: string) => fit.filter((f) => f.status === st).map((f) => `<li class="${st}"><span>${mark}</span><span>${esc(f.need)}</span></li>`).join('');
   slides.push(slide('', `<div><h2>What this shows, and what it does not</h2>
     <p>${shownCount} requirements shown, ${fit.filter((f) => f.status === 'partly').length} partly (stand-ins), ${fit.filter((f) => f.status === 'cv').length} not in this demo.</p>
-    <dl class="who"><dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd>
-      <dt>Claude Code</dt><dd>Wrote the code inside those rules and proposed decisions, which were reviewed and approved by the owner, Arthur Gao.</dd></dl>
+    <dl class="who"><dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd></dl>
     <div class="cta">${([
       ['btn solid', 'details.html', 'See the full evidence', `One page with all ${runs.length} run reports, every decision with its reason, and the audit of the agent's session.`],
       ['btn', 'details.html#fit', 'Requirement by requirement', 'Each requirement, with where this demo shows it, or a plain statement that it does not.'],

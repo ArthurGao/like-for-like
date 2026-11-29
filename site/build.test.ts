@@ -186,7 +186,7 @@ describe('deck (index.html)', () => {
       expect(deck).toContain(esc(t.reason));
     }
     expect(deck).toContain('href="details.html"');
-    expect(deck).toContain('reviewed and approved by the owner, Arthur Gao');
+    expect(deck).toContain('<dt>Arthur Gao</dt><dd>The design brief, the rules the agent cannot change, what the harness must prove, and the decision on every difference.</dd></dl>');
     expect(html).toContain('<a href="./">The two-minute deck</a>');
   });
 
@@ -307,7 +307,7 @@ describe('deck (index.html)', () => {
       expect(page).toContain('The three nodes marked PROOF');
     }
     expect(deck).toContain('<dl class="who"><dt>Arthur Gao</dt>');
-    expect(deck).toContain('<dt>Claude Code</dt>');
+    expect(deck.match(/<dl class="who">.*?<\/dl>/s)?.[0].match(/<dt>/g)).toHaveLength(1);
     for (const page of [deck, html]) expect(page).not.toMatch(/Leading a team|tech lead/i);
   });
 
