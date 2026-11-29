@@ -72,7 +72,7 @@ describe('site build', () => {
     expect(html).toContain('There is no real Cognito in this demo.');
     expect(html).toContain('The data is synthetic, not live customers.');
     expect(html.match(/○ Not in this demo/g)).toHaveLength(1);
-    expect(html).toContain('<b>Who did what.</b> The owner set the brief and the design (<code>docs/DESIGN_AND_PLAN.md</code>) and directed the work. A fresh Claude Code session did each feature migration. Decisions on differences were proposed by a Claude session and reviewed and approved by the owner, Arthur Gao.</p>');
+    for (const page of [deck, html]) expect(page).not.toContain('Who did what');
     for (const page of [deck, html]) expect(page).not.toMatch(/wrote the code|builder session for the platform/i);
   });
 
