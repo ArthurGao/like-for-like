@@ -311,6 +311,13 @@ describe('deck (index.html)', () => {
     for (const page of [deck, html]) expect(page).not.toMatch(/Leading a team|tech lead/i);
   });
 
+  it('has one light colour scheme in both pages, whatever the reader system setting', () => {
+    for (const page of [deck, html]) {
+      expect(page).toContain(':root{color-scheme:only light;--bg:#fbf7ef;');
+      expect(page).not.toMatch(/light-dark\(|prefers-color-scheme|data-theme/);
+    }
+  });
+
   it('is self-contained and small', () => {
     expect(Buffer.byteLength(deck)).toBeLessThan(150 * 1024);
     expect(deck.match(/<script/g)).toHaveLength(1);
